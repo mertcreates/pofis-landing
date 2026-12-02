@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "platform": "linux",
   "arch": "x64",
-  "version": "1.3.0",
-  "size": 139446376,
-  "sha256": "485806290eff6891439029de36c9aa4de52f23108f584bb7f5ff0cab1f6f92ff",
-  "url": "https://github.com/mertcreates/pofis-landing/releases/download/v1.3.0/Pofis-1.3.0-linux-x64.tar.gz"
+  "version": "1.4.0",
+  "size": 141916784,
+  "sha256": "cca04cb1df8b7b20da6e814ce81018f690d71bd861dc3d80b2a3cd33dfb98942",
+  "url": "https://github.com/mertcreates/pofis-landing/releases/download/v1.4.0/Pofis-1.4.0-linux-x64.tar.gz"
 }
