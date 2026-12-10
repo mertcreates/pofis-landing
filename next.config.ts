@@ -9,6 +9,9 @@ const config: NextConfig = {
   turbopack: {
     root: path.resolve(__dirname),
   },
+  experimental: {
+    agentUpgrade: "security",
+  },
 };
 
 export default config;
