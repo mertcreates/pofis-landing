@@ -17,15 +17,60 @@ older() {
   (( a < x || (a == x && b < y) || (a == x && b == y && c < z) ))
 }
 
+curl_fetch() { /usr/bin/curl "$@"; }
+sleep_retry() { /bin/sleep "$1"; }
+
 download() {
-  local protocols='=https'
-  case "$1" in
+  local url="$1" target="$2" mode="${3:-manifest}" protocols='=https'
+  case "$url" in
     https://*) ;;
     http://127.0.0.1:*/*|http://localhost:*/*) protocols='=http,https' ;;
     *) die 'İndirme adresi HTTPS olmalı; yerel testte yalnız loopback HTTP kullanılabilir.'; return 1 ;;
   esac
-  /usr/bin/curl -fLsS --proto "$protocols" --proto-redir '=https' \
-    --connect-timeout 15 --max-time 180 --output "$2" "$1" || { die 'İndirme tamamlanamadı. Mevcut kurulum korundu.'; return 1; }
+  local attempt max_attempts=5 delay=2 resume=true force_http1=false http_code code
+  local -a args
+  for (( attempt = 1; attempt <= max_attempts; attempt++ )); do
+    args=(-fL --proto "$protocols" --proto-redir '=https' -A 'Pofis-Installer/1.1'
+      --connect-timeout 30 --write-out '%{http_code}' --output "$target")
+    if [[ "$mode" == package ]]; then
+      args+=(--speed-limit 1024 --speed-time 90 --max-time 1800)
+      if [[ "$resume" == true && -s "$target" ]]; then args+=(-C -); fi
+      if [[ "$force_http1" == true ]]; then args+=(--http1.1); fi
+      if [[ -t 2 ]]; then args+=(-#); else args+=(-sS); fi
+    else
+      if [[ "$target" != /dev/null ]]; then /bin/rm -f "$target"; fi
+      args+=(-sS --max-time 60)
+    fi
+    http_code=''
+    code=0
+    http_code="$(curl_fetch "${args[@]}" "$url")" || code=$?
+    if (( code == 0 )) && [[ "$http_code" != 416 ]]; then return 0; fi
+    if [[ "$mode" == package ]] && (( code == 33 )); then
+      resume=false
+      if [[ "$target" != /dev/null ]]; then /bin/rm -f "$target"; fi
+    elif [[ "$mode" == package && "$http_code" == 416 ]]; then
+      if [[ "$target" != /dev/null ]]; then /bin/rm -f "$target"; fi
+    elif (( code == 22 )) && [[ "$http_code" =~ ^4[0-9][0-9]$ && "$http_code" != 408 && "$http_code" != 429 ]]; then
+      if [[ "$target" != /dev/null ]]; then /bin/rm -f "$target"; fi
+      die "İndirme tamamlanamadı (HTTP $http_code). Mevcut kurulum korundu."; return 1
+    elif (( code == 92 )); then
+      force_http1=true
+    elif (( code != 6 && code != 7 && code != 18 && code != 22 && code != 28 && code != 35 && code != 52 && code != 55 && code != 56 )); then
+      if [[ "$target" != /dev/null ]]; then /bin/rm -f "$target"; fi
+      die 'İndirme tamamlanamadı. Mevcut kurulum korundu.'; return 1
+    fi
+    if (( attempt == max_attempts )); then break; fi
+    printf 'İndirme kesildi, yeniden deneniyor (%d/%d)…\n' "$((attempt + 1))" "$max_attempts" >&2
+    sleep_retry "$delay"
+    delay=$((delay * 2))
+  done
+  if [[ "$target" != /dev/null ]]; then /bin/rm -f "$target"; fi
+  if (( code == 28 )); then
+    die 'İndirme tamamlanamadı (zaman aşımı). Ağ bağlantını kontrol edip komutu yeniden çalıştırabilirsin. Mevcut kurulum korundu.'; return 1
+  elif [[ "$http_code" =~ ^[45][0-9][0-9]$ ]]; then
+    die "İndirme tamamlanamadı (HTTP $http_code). Mevcut kurulum korundu."; return 1
+  fi
+  die 'İndirme tamamlanamadı. Mevcut kurulum korundu.'; return 1
 }
 
 assert_bundle() {
@@ -303,7 +348,7 @@ main() {
   trap 'exit 143' TERM HUP
   printf '%s\n' "$$" > "$install_root/install.lock/pid"
   work="$(/usr/bin/mktemp -d "$install_root/download.XXXXXX")"
-  download "$manifest_url" "$work/manifest.json"
+  download "$manifest_url" "$work/manifest.json" manifest
   local version sha size url directory record old_sha
   version="$(json "$work/manifest.json" version)"
   sha="$(json "$work/manifest.json" sha256)"
@@ -334,7 +379,7 @@ main() {
     "$version/Pofis-$version-darwin-$arch.zip") url="${manifest_url%/*}/$url" ;;
   esac
   printf 'Pofis indiriliyor…\n'
-  download "$url" "$work/package.zip"
+  download "$url" "$work/package.zip" package
   printf 'Paket doğrulanıyor…\n'
   [[ "$(/usr/bin/stat -f %z "$work/package.zip")" == "$size" && \
     "$(/usr/bin/shasum -a 256 "$work/package.zip" | /usr/bin/awk '{print $1}')" == "$sha" ]] || { die 'Paket boyutu veya SHA-256 değeri eşleşmiyor.'; return 1; }
@@ -367,6 +412,7 @@ cat > "$pofis_installer" <<'POFIS_PYTHON'
 import argparse
 import contextlib
 import hashlib
+import http.client
 import json
 import os
 from pathlib import Path, PurePosixPath
@@ -379,6 +425,7 @@ import sys
 import tarfile
 import tempfile
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
@@ -431,26 +478,98 @@ class Downloads(urllib.request.HTTPRedirectHandler):
         return super().redirect_request(request, fp, code, message, headers, url)
 
 
-def download(url, destination, expected=None):
+def download(url, destination, expected=None, max_attempts=5, base_delay=2.0, timeout=None):
     parsed = urllib.parse.urlsplit(url)
     if parsed.username or parsed.password or not (parsed.scheme == "https" or
             parsed.scheme == "http" and parsed.hostname in ("127.0.0.1", "localhost")):
         fail("İndirme HTTPS olmalı; yerel testte yalnız loopback HTTP kullanılabilir.")
+    destination = Path(destination)
+    if destination.exists():
+        fail("İndirme hedefi zaten var.")
+    part = destination.with_name(destination.name + ".part")
+    part.unlink(missing_ok=True)
     limit = expected["size"] if expected else 65536
+    socket_timeout = timeout if timeout is not None else (90 if expected else 30)
+    chunk_size = 64 * 1024
+    resume = bool(expected)
     digest, size = hashlib.sha256(), 0
-    request = urllib.request.Request(url, headers={"User-Agent": "Pofis-Installer/1.1"})
-    with urllib.request.build_opener(Downloads).open(request, timeout=30) as response, open(destination, "xb") as output:
-        while True:
-            block = response.read(1024 * 1024)
-            if not block:
+    opener = urllib.request.build_opener(Downloads)
+    try:
+        for attempt in range(1, max_attempts + 1):
+            offset = size if (resume and part.is_file() and part.stat().st_size == size) else 0
+            if offset != size:
+                offset, size, digest = 0, 0, hashlib.sha256()
+            headers = {"User-Agent": "Pofis-Installer/1.1"}
+            if offset > 0:
+                headers["Range"] = f"bytes={offset}-"
+            request = urllib.request.Request(url, headers=headers)
+            wrote_progress = False
+            try:
+                with opener.open(request, timeout=socket_timeout) as response:
+                    status = getattr(response, "status", 200)
+                    content_range = response.headers.get("Content-Range", "")
+                    if offset > 0 and status == 206 and re.match(rf"^bytes\s+{offset}-", content_range):
+                        mode = "ab"
+                    else:
+                        if offset > 0:
+                            resume = False
+                        offset, size, digest = 0, 0, hashlib.sha256()
+                        mode = "wb"
+                    header_length = response.headers.get("Content-Length", "").strip()
+                    expected_length = int(header_length) if header_length.isdigit() else None
+                    bytes_this_attempt = 0
+                    last_report = 0.0
+                    read_chunk = getattr(response, "read1", None) or response.read
+                    with open(part, mode) as output:
+                        while True:
+                            block = read_chunk(chunk_size)
+                            if not block:
+                                break
+                            bytes_this_attempt += len(block)
+                            size += len(block)
+                            if size > limit:
+                                fail("İndirilen dosya beklenen boyutu aşıyor.")
+                            digest.update(block)
+                            output.write(block)
+                            if expected and sys.stderr.isatty():
+                                now = time.monotonic()
+                                if now - last_report >= 0.5 or size == limit:
+                                    pct = min(100, int(size * 100 / limit)) if limit else 100
+                                    print(f"\r  {pct}% ({size / (1024 * 1024):.1f} / {limit / (1024 * 1024):.1f} MB)   ",
+                                          end="", flush=True, file=sys.stderr)
+                                    wrote_progress = True
+                                    last_report = now
+                    if wrote_progress:
+                        print(file=sys.stderr)
+                        wrote_progress = False
+                    if expected_length is not None and bytes_this_attempt < expected_length:
+                        raise http.client.IncompleteRead(b"", expected_length - bytes_this_attempt)
                 break
-            size += len(block)
-            if size > limit:
-                fail("İndirilen dosya beklenen boyutu aşıyor.")
-            digest.update(block)
-            output.write(block)
-    if expected and (size != limit or digest.hexdigest() != expected["sha256"]):
-        fail("Paket boyutu veya SHA-256 değeri eşleşmiyor.")
+            except urllib.error.HTTPError as err:
+                err.close()
+                if wrote_progress:
+                    print(file=sys.stderr)
+                if err.code == 416 and resume:
+                    part.unlink(missing_ok=True)
+                    size, digest = 0, hashlib.sha256()
+                elif err.code not in (408, 429, 500, 502, 503, 504):
+                    fail(f"İndirme tamamlanamadı (HTTP {err.code}).")
+                if attempt == max_attempts:
+                    fail(f"İndirme tamamlanamadı (HTTP {err.code}).")
+            except (TimeoutError, urllib.error.URLError, http.client.HTTPException, OSError) as err:
+                if wrote_progress:
+                    print(file=sys.stderr)
+                if attempt == max_attempts:
+                    if isinstance(err, TimeoutError) or isinstance(getattr(err, "reason", None), TimeoutError):
+                        fail("İndirme zaman aşımına uğradı. Ağ bağlantını kontrol edip komutu yeniden çalıştırabilirsin.")
+                    fail(f"İndirme tamamlanamadı: {err}")
+            print(f"İndirme kesildi, yeniden deneniyor ({attempt + 1}/{max_attempts})…", file=sys.stderr)
+            time.sleep(base_delay * (2 ** (attempt - 1)))
+        if expected and (size != limit or digest.hexdigest() != expected["sha256"]):
+            fail("Paket boyutu veya SHA-256 değeri eşleşmiyor.")
+        part.replace(destination)
+    finally:
+        part.unlink(missing_ok=True)
 
 
 def package_url(manifest_url, manifest):
@@ -856,7 +975,7 @@ def main(argv=None):
 if __name__ == "__main__":
     try:
         main()
-    except (RuntimeError, OSError, ValueError, tarfile.TarError, subprocess.SubprocessError) as error:
+    except (RuntimeError, OSError, ValueError, tarfile.TarError, subprocess.SubprocessError, http.client.HTTPException) as error:
         print(f"Pofis: {error}", file=sys.stderr)
         sys.exit(1)
 POFIS_PYTHON
