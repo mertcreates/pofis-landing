@@ -1,6 +1,6 @@
 import { content } from "@/content";
 
-export function Footer({ version }: { version?: string }) {
+export function Footer({ version, isChangelog = false }: { version?: string; isChangelog?: boolean }) {
   return (
     <footer className="app-footer">
       <div className="app-footer-left">
@@ -11,12 +11,14 @@ export function Footer({ version }: { version?: string }) {
         <span>{content.footer.tagline}</span>
       </div>
       <div className="app-footer-right">
-        {version && (
-          <>
-            <span className="app-footer-version">v{version}</span>
-            <span className="app-footer-dot" aria-hidden="true">·</span>
-          </>
-        )}
+        <a
+          className="app-footer-link app-footer-version"
+          href="/changelog"
+          aria-current={isChangelog ? "page" : undefined}
+        >
+          {version ? `v${version}` : content.changelog.title}
+        </a>
+        <span className="app-footer-dot" aria-hidden="true">·</span>
         <a
           className="app-footer-link"
           href={content.footer.creditUrl}

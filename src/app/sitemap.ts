@@ -8,5 +8,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     {
       url: content.meta.url,
     },
+    {
+      url: `${content.meta.url}/changelog`,
+    },
   ];
 }

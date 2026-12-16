@@ -66,6 +66,18 @@ export const content = {
     creditLabel: "mertcreates.",
     creditUrl: "https://mertercan.com",
   },
+  changelog: {
+    title: "Sürüm geçmişi",
+    description: "Pofis’in yayımlanan sürümleri, yenilikler ve düzeltmeler.",
+    backLabel: "Ana sayfaya dön",
+    latestBadge: "Güncel sürüm",
+    showOlderLabel: "Daha eski sürümleri göster",
+    categories: {
+      features: "Yenilikler",
+      fixes: "Düzeltmeler",
+      maintenance: "Bakım",
+    },
+  },
   notFound: {
     title: "Sayfa bulunamadı",
     help: "Adresi kontrol et veya ana sayfaya dön.",
