@@ -19,6 +19,15 @@ export function InstallCard() {
     if (/Windows/i.test(navigator.userAgent)) {
       setActive(platforms.findIndex(item => item.id === "windows"));
     }
+    function onSelectPlatform(event: Event) {
+      const custom = event as CustomEvent<{ index?: number }>;
+      const index = custom.detail?.index;
+      if (typeof index === "number" && index >= 0 && index < platforms.length) {
+        select(index);
+      }
+    }
+    window.addEventListener("pofis:select-platform", onSelectPlatform);
+    return () => window.removeEventListener("pofis:select-platform", onSelectPlatform);
   }, []);
 
   useEffect(() => () => {
@@ -107,7 +116,17 @@ export function InstallCard() {
       </div>
       ))}
       </div>
-      <p className="install-instructions">{platform.instructions}</p>
+      <div className="install-instructions-stack">
+        {platforms.map((item, index) => (
+          <p
+            key={item.id}
+            className="install-instructions"
+            aria-hidden={active !== index}
+          >
+            {item.instructions}
+          </p>
+        ))}
+      </div>
       <p className={copyFailed ? "hint-text" : "sr-only"} role="status" aria-atomic="true">
         {copyFailed ? content.install.copyErrorMessage : copied ? content.install.copySuccessMessage : ""}
       </p>

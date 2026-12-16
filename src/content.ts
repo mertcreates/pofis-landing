@@ -1,7 +1,7 @@
 export const content = {
   meta: {
     title: "Pofis — Mesaiye biraz Pofi",
-    description: "Kişisel mesai takibi. Mesaiye biraz Pofi.",
+    description: "Kişisel PDKS mesai takibi ve haftalık çalışma planı. Mesaiye biraz Pofi.",
     url: "https://pofis.app",
     locale: "tr_TR",
     keywords: [
@@ -18,7 +18,7 @@ export const content = {
     name: "Pofis",
     wordmark: "pofis",
     tagline: "Mesaiye biraz Pofi",
-    description: "Günlük mesaini takip et, haftanı planla. Pofi de gününe eşlik etsin.",
+    description: "Günlük mesaini takip et ve haftanı planla. Pofi de gününe eşlik etsin.",
   },
   links: {
     sourceCode: {

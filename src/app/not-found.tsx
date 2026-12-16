@@ -10,7 +10,7 @@ export default function NotFound() {
   const [revealed, setRevealed] = useState(false);
 
   return (
-    <>
+    <div className="page-wrapper">
       <header className="page-header">
         <a className="wordmark" href="/" aria-label={content.brand.name}>
           <img src="/pofi-mark-256.webp" width="30" height="30" alt="" />
@@ -39,6 +39,6 @@ export default function NotFound() {
         </section>
       </main>
       <Footer />
-    </>
+    </div>
   );
 }

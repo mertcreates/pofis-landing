@@ -1,27 +1,36 @@
 :root {
   color-scheme: light dark;
-  --ink: light-dark(#151821, #f1eff7);
-  --secondary: light-dark(#515b6b, #b8b3c6);
-  --muted: light-dark(#5d6676, #aaa4ba);
-  --accent: light-dark(#6554c0, #b4a5fa);
-  --accent-hover: light-dark(#5140ab, #c6b9ff);
-  --accent-content: light-dark(#fcfcfd, #20192f);
-  --accent-visual: light-dark(#8b7cff, #a595f1);
-  --accent-soft: light-dark(#f1eeff, #322a45);
-  --accent-text: light-dark(#4f3fa0, #ddd4ff);
-  --paper: light-dark(#fcfcfd, #221f2a);
-  --surface: light-dark(#f7f8fa, #17151d);
-  --surface-subtle: light-dark(#f1f3f7, #2b2636);
-  --surface-hover: light-dark(#eef0f5, #322c3e);
-  --line: light-dark(#e2e6ee, #3c3749);
-  --control: light-dark(#808a9a, #8e859a);
-  --success: light-dark(#167e5f, #72d4ab);
-  --success-soft: light-dark(#e9f7f1, #1e352d);
+  --ink: light-dark(#121d2e, #f2f5fa);
+  --secondary: light-dark(#475973, #b2bfcf);
+  --muted: light-dark(#576a85, #92a2b5);
+  --accent: light-dark(#1b52c2, #6cc5f0);
+  --accent-hover: light-dark(#14409c, #8fd4f5);
+  --accent-content: light-dark(#ffffff, #0a1624);
+  --accent-visual: light-dark(#3c71db, #54b0de);
+  --accent-soft: light-dark(#e3eefc, #162d47);
+  --accent-text: light-dark(#143f99, #b3e3fc);
+  --duration-recorded: light-dark(#1b52c2, #6cc5f0);
+  --duration-estimated: light-dark(#16829b, #5e92d9);
+  --paper: light-dark(#ffffff, #141820);
+  --surface: light-dark(#f2f5fa, #0c0f14);
+  --surface-subtle: light-dark(#e6ecf5, #1e2430);
+  --surface-hover: light-dark(#dde6f2, #252d3b);
+  --line: light-dark(#d5dfee, #2b3342);
+  --control: light-dark(#72849e, #77879c);
+  --success: light-dark(#15795b, #81c9a6);
+  --success-soft: light-dark(#eaf8f2, #20372d);
   --radius: 12px;
   --radius-control: 8px;
   --radius-indicator: 4px;
   --card-shadow: 0 2px 8px light-dark(rgb(16 24 40 / 3%), rgb(0 0 0 / 14%));
   --floating-shadow: 0 4px 16px light-dark(rgb(16 24 40 / 6%), rgb(0 0 0 / 28%));
+  --landing-edge: light-dark(#edf2f9, #10151f);
+  --landing-wash: light-dark(#f7f9fc, #11151d);
+  --pastel-lavender: light-dark(#e9defa, #2b243c);
+  --pastel-blush: light-dark(#fdebf1, #3d2738);
+  --pastel-mint: light-dark(#e2f5ec, #1d352c);
+  --pastel-sky: light-dark(#e4effb, #17273b);
+  --pastel-butter: light-dark(#fbf1d9, #3b3220);
 }
 
 :root[data-theme='light'] {
@@ -44,17 +53,19 @@
 
 html {
   scrollbar-gutter: stable;
+  scroll-behavior: smooth;
 }
 
 body {
   background: var(--surface);
   color: var(--ink);
-  font-family: var(--font-geist-sans), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--font-figtree), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   font-size: 15px;
   line-height: 1.6;
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -140,6 +151,10 @@ button {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  min-height: 44px;
+  padding-inline: 4px;
+  margin-inline: -4px;
+  border-radius: var(--radius-control);
   font-size: 23px;
   font-weight: 760;
   letter-spacing: -1.1px;
@@ -215,11 +230,22 @@ button {
   text-wrap: pretty;
 }
 
-.install-instructions {
+.install-instructions-stack {
+  display: grid;
   margin-top: 12px;
+}
+
+.install-instructions {
+  grid-area: 1 / 1;
+  margin-top: 0;
   color: var(--secondary);
   font-size: 13px;
   text-align: left;
+}
+
+.install-instructions[aria-hidden="true"] {
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .install-help {
@@ -282,8 +308,7 @@ button {
   font-size: 14px;
   line-height: 1.5;
   color: var(--accent-text);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
   overflow-x: auto;
   scrollbar-width: none;
   user-select: all;
@@ -400,9 +425,21 @@ button {
 }
 
 .app-footer-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 6px;
+  margin: -4px -6px;
+  border-radius: var(--radius-indicator);
   color: var(--muted);
   text-decoration: none;
   transition: color 140ms ease;
+}
+
+@media (pointer: coarse) {
+  .app-footer-link {
+    min-height: 44px;
+    margin-block: -12px;
+  }
 }
 
 .app-footer-link:hover,
@@ -445,11 +482,8 @@ button {
 
 /* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+  html {
+    scroll-behavior: auto;
   }
 }
 

@@ -1,10 +1,34 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { ChevronDown } from "lucide-react";
+import {
+  BellDot,
+  Code2,
+  FolderLock,
+  KeyRound,
+  MessageCircle,
+  Wifi,
+} from "lucide-react";
 import { content } from "@/content";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { landingContent, type PrivacyPillar } from "@/landing-content";
 import { InstallCard } from "@/components/install-card";
 import { Footer } from "@/components/footer";
+import { LandingHeader } from "@/components/landing/landing-header";
+import { HeroCanvas } from "@/components/landing/hero-canvas";
+import { DesktopTour } from "@/components/landing/desktop-tour";
+import { PlatformTags } from "@/components/landing/platform-tags";
+import { PofiWorldSection } from "@/components/landing/pofi-world-section";
+import { TaglineReveal } from "@/components/landing/tagline-reveal";
+import { ScrollReveal } from "@/components/landing/scroll-reveal";
+import "./landing.css";
+
+const PILLAR_ICONS: Record<PrivacyPillar["id"], typeof Wifi> = {
+  network: Wifi,
+  vault: KeyRound,
+  local: FolderLock,
+  tray: BellDot,
+  telegram: MessageCircle,
+  oss: Code2,
+};
 
 export default async function LandingPage() {
   let version: string | undefined;
@@ -14,67 +38,126 @@ export default async function LandingPage() {
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
   }
-  return (
-    <>
-      <header className="page-header">
-        <a className="wordmark" href="/" aria-label="Pofis">
-          <img src="/pofi-mark-256.webp" width="30" height="30" alt="" />
-          <span>
-            {content.brand.wordmark}
-            <span className="brand-dot">.</span>
-          </span>
-        </a>
-        <div className="page-header-actions">
-          <a
-            className="github-link"
-            href={content.links.sourceCode.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={content.links.sourceCode.label}
-            title={content.links.sourceCode.label}
-          >
-            <span className="github-mark" aria-hidden="true" />
-          </a>
-          <ThemeToggle />
-        </div>
-      </header>
 
-      <main className="hero-container">
-        <div className="hero">
-          <div className="pofi-image-wrap">
+  return (
+    <div id="top" className="landing-page">
+      <a className="skip-link" href="#main-content">
+        {landingContent.skipToContent}
+      </a>
+
+      <LandingHeader />
+
+      <main id="main-content">
+        <HeroCanvas />
+
+        <section id="tanis" className="intro-section" aria-labelledby="intro-title">
+          <div className="intro-copy">
+            <h1 id="intro-title" className="intro-title">
+              {landingContent.intro.titlePrefix}{" "}
+              <em>{landingContent.intro.titleHighlight}</em>
+            </h1>
+            <p className="intro-lead">{landingContent.intro.lead}</p>
+            <div className="intro-actions">
+              <a className="landing-btn-primary" href="#kurulum">
+                {landingContent.intro.primaryCta}
+              </a>
+              <a className="landing-btn-secondary" href="/changelog">
+                {landingContent.intro.secondaryCta}
+              </a>
+            </div>
+            <PlatformTags />
+          </div>
+
+          <DesktopTour />
+        </section>
+
+        <PofiWorldSection />
+
+        <TaglineReveal />
+
+        <section id="guven" className="privacy-section" aria-labelledby="privacy-title">
+          <div className="section-head" data-reveal="fade">
+            <h2 id="privacy-title" className="landing-section-title">
+              {landingContent.privacy.titlePrefix}{" "}
+              <em>{landingContent.privacy.titleEmphasis}</em>
+            </h2>
+            <p className="landing-section-lead">{landingContent.privacy.lead}</p>
+          </div>
+
+          <div className="privacy-grid" data-reveal="fade">
+            {landingContent.privacy.pillars.map((pillar) => {
+              const Icon = PILLAR_ICONS[pillar.id];
+              return (
+                <article key={pillar.id} className="privacy-card">
+                  <div className="privacy-icon" aria-hidden="true">
+                    <Icon size={20} strokeWidth={1.8} />
+                  </div>
+                  <h3>{pillar.title}</h3>
+                  <p>{pillar.description}</p>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+
+        <section id="kurulum" className="finale-section" aria-labelledby="finale-title">
+          <img
+            className="finale-art"
+            src="/landing/finale-clouds.webp"
+            width={1920}
+            height={840}
+            loading="lazy"
+            alt={landingContent.finale.alt}
+          />
+          <div className="finale-card" data-reveal="fade">
+            <h2 id="finale-title">{landingContent.finale.title}</h2>
+            <p className="finale-lead">{landingContent.finale.lead}</p>
+            <InstallCard />
+            <div className="finale-links">
+              <a href="/changelog">{landingContent.finale.changelogLinkLabel}</a>
+              <a
+                href={content.links.sourceCode.url}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {content.links.sourceCode.label}
+              </a>
+            </div>
+          </div>
+        </section>
+
+        <section id="sss" className="faq-section" aria-labelledby="faq-title">
+          <div className="faq-aside" data-reveal="fade">
+            <h2 id="faq-title">{landingContent.faq.title}</h2>
             <img
-              className="pofi-img"
-              src="/pofi-full.webp"
-              alt={content.brand.name}
-              width={120}
-              height={156}
-              fetchPriority="high"
+              className="faq-art"
+              src="/landing/pofi-faq.webp"
+              width={260}
+              height={260}
+              loading="lazy"
+              alt={landingContent.faq.artAlt}
             />
           </div>
 
-          <h1 className="brand-title">{content.brand.tagline}</h1>
-          <p className="brand-description">{content.brand.description}</p>
-
-          <InstallCard />
-
-          <details className="install-help">
-            <summary>
-              {content.installHelp.title}
-              <ChevronDown size={16} aria-hidden="true" />
-            </summary>
-            <dl>
-              {content.installHelp.items.map(item => (
-                <div key={item.question}>
-                  <dt>{item.question}</dt>
-                  <dd>{item.answer}</dd>
-                </div>
-              ))}
-            </dl>
-          </details>
-        </div>
+          <div className="faq-list" data-reveal="fade">
+            {landingContent.faq.items.map((item) => (
+              <details key={item.question}>
+                <summary>
+                  {item.question}
+                  <span aria-hidden="true">+</span>
+                </summary>
+                <p>{item.answer}</p>
+              </details>
+            ))}
+          </div>
+        </section>
       </main>
 
-      <Footer version={version} />
-    </>
+      <div className="landing-footer-wrap">
+        <Footer version={version} />
+      </div>
+
+      <ScrollReveal />
+    </div>
   );
 }

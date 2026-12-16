@@ -1,16 +1,23 @@
 import type { Metadata, Viewport } from "next";
 import Script from "next/script";
-import { GeistSans } from "geist/font/sans";
+import { Figtree } from "next/font/google";
 import { GeistMono } from "geist/font/mono";
 import { content } from "@/content";
 import "./globals.css";
+
+const figtree = Figtree({
+  subsets: ["latin", "latin-ext"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-figtree",
+  display: "swap",
+});
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f7f8fa" },
-    { media: "(prefers-color-scheme: dark)", color: "#17151d" },
+    { media: "(prefers-color-scheme: light)", color: "#f2f5fa" },
+    { media: "(prefers-color-scheme: dark)", color: "#0c0f14" },
   ],
 };
 
@@ -88,7 +95,7 @@ export default function RootLayout({
   return (
     <html
       lang="tr"
-      className={`${GeistSans.variable} ${GeistMono.variable}`}
+      className={`${figtree.variable} ${GeistMono.variable}`}
       suppressHydrationWarning
     >
       <head>
@@ -98,7 +105,7 @@ export default function RootLayout({
         />
       </head>
       <body>
-        <div className="page-wrapper">{children}</div>
+        {children}
         <Script
           src="https://www.googletagmanager.com/gtag/js?id=G-3YJTX7B799"
           strategy="afterInteractive"

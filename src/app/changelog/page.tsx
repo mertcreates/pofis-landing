@@ -25,7 +25,7 @@ export default async function ChangelogPage() {
   const releases = parseChangelog(JSON.parse(raw));
 
   return (
-    <>
+    <div className="page-wrapper">
       <header className="page-header">
         <a className="wordmark" href="/" aria-label={content.brand.name}>
           <img src="/pofi-mark-256.webp" width="30" height="30" alt="" />
@@ -54,6 +54,6 @@ export default async function ChangelogPage() {
       </main>
 
       <Footer version={releases[0]?.version} isChangelog />
-    </>
+    </div>
   );
 }
