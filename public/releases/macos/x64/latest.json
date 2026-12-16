@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "platform": "darwin",
   "arch": "x64",
-  "version": "1.4.0",
-  "size": 143303693,
-  "sha256": "52614694f4f44554ab35c12ba18c84c93a1daa905bc2b0a6f899be220eac7f26",
-  "url": "https://github.com/mertcreates/pofis-landing/releases/download/v1.4.0/Pofis-1.4.0-darwin-x64.zip"
+  "version": "1.5.0",
+  "size": 140553726,
+  "sha256": "167280df19a92bd28105d05b3c456e61670b366f12f0e733dddbc7ae77baee47",
+  "url": "https://github.com/mertcreates/pofis-landing/releases/download/v1.5.0/Pofis-1.5.0-darwin-x64.zip"
 }

@@ -25,7 +25,7 @@ download() {
   case "$url" in
     https://*) ;;
     http://127.0.0.1:*/*|http://localhost:*/*) protocols='=http,https' ;;
-    *) die 'İndirme adresi HTTPS olmalı; yerel testte yalnız loopback HTTP kullanılabilir.'; return 1 ;;
+    *) die 'İndirme adresi HTTPS olmalı. Yerel testte yalnız loopback HTTP kullanılabilir.'; return 1 ;;
   esac
   local attempt max_attempts=5 delay=2 resume=true force_http1=false http_code code
   local -a args
@@ -140,7 +140,7 @@ running_pids() {
 confirm_close() {
   local answer
   # stdin can contain the installer itself (curl | bash); read consent from the terminal.
-  [[ -t 1 ]] || { die "Pofis açık. Onay alınamadı. Pofis'i kapatıp komutu yeniden çalıştırabilirsin."; return 1; }
+  [[ -t 1 ]] || { die "Pofis açık. Onay alınamadı. Pofis’i kapatıp komutu yeniden çalıştırabilirsin."; return 1; }
   if ! {
     printf '\n%s\n' '------------------------------------------------------------' > /dev/tty
     printf '%s\n' '   /\_/\' > /dev/tty
@@ -159,7 +159,7 @@ confirm_close() {
     printf '%s\n\n%s' '  h veya Enter = Güncellemeyi iptal et' 'Seçimin [e/H] ' > /dev/tty
     IFS= read -r answer < /dev/tty
   } 2>/dev/null; then
-    die "Pofis açık. Onay alınamadı. Pofis'i kapatıp komutu yeniden çalıştırabilirsin."; return 1
+    die "Pofis açık. Onay alınamadı. Pofis’i kapatıp komutu yeniden çalıştırabilirsin."; return 1
   fi
   case "$answer" in e|E|evet|Evet|EVET) return 0 ;; *) return 1 ;; esac
 }
@@ -208,7 +208,7 @@ close_for_update() {
   if wait_closed; then return 0; fi
   confirm_close 'Pofis henüz kapanmadı. Zorla kapatılsın mı?
 Kaydedilmemiş değişiklikler kaybolabilir.' force || {
-    die "Güncelleme iptal edildi. Kurulu sürüm aynı kaldı. Pofis'i kapatıp yeniden deneyebilirsin."; return 1
+    die "Güncelleme iptal edildi. Kurulu sürüm aynı kaldı. Pofis’i kapatıp yeniden deneyebilirsin."; return 1
   }
   force_close || { die 'Pofis kapatılamadığı için güncelleme durdu. Kurulu sürüm aynı kaldı.'; return 1; }
   wait_closed || { die 'Pofis kapanmadığı için güncelleme durdu. Kurulu sürüm aynı kaldı.'; return 1; }
@@ -361,12 +361,12 @@ main() {
   fi
   if [[ -L "$app_path" ]]; then die 'Uygulama konumu sembolik bağlantı olamaz.'; return 1
   elif [[ -e "$app_path" ]]; then
-    [[ -d "$app_path" && -f "$install_root/installed.json" ]] || { die 'Bu konumda kurulumun yönetmediği bir uygulama var; üzerine yazılmadı.'; return 1; }
+    [[ -d "$app_path" && -f "$install_root/installed.json" ]] || { die 'Bu konumda kurulumun yönetmediği bir uygulama bulunduğu için üzerine yazılmadı.'; return 1; }
     record="$install_root/installed.json"
     previous_version="$(json "$record" version)"; old_sha="$(json "$record" sha256)"
     valid_version "$previous_version" && [[ "$old_sha" =~ ^[a-f0-9]{64}$ ]] || { die 'Mevcut kurulum kaydı geçersiz.'; return 1; }
     assert_bundle "$app_path" "$previous_version"
-    if older "$version" "$previous_version"; then die 'Sürüm düşürülmedi; mevcut kurulum korundu.'; return 1; fi
+    if older "$version" "$previous_version"; then die 'Sürüm düşürülmedi. Mevcut kurulum korundu.'; return 1; fi
     if [[ "$version" == "$previous_version" ]]; then
       [[ "$sha" == "$old_sha" ]] || { die 'Aynı sürümün paket içeriği değişmiş. Yeni sürüm gerekli.'; return 1; }
       printf 'Pofis güncel (%s)\n' "$version"
@@ -482,7 +482,7 @@ def download(url, destination, expected=None, max_attempts=5, base_delay=2.0, ti
     parsed = urllib.parse.urlsplit(url)
     if parsed.username or parsed.password or not (parsed.scheme == "https" or
             parsed.scheme == "http" and parsed.hostname in ("127.0.0.1", "localhost")):
-        fail("İndirme HTTPS olmalı; yerel testte yalnız loopback HTTP kullanılabilir.")
+        fail("İndirme HTTPS olmalı. Yerel testte yalnız loopback HTTP kullanılabilir.")
     destination = Path(destination)
     if destination.exists():
         fail("İndirme hedefi zaten var.")
@@ -682,7 +682,7 @@ def close_for_update(app, profile):
     if wait_closed(app):
         return
     if not confirm("Pofis henüz kapanmadı. Zorla kapatılırsa kaydedilmemiş değişiklikler kaybolabilir."):
-        fail("İşlem iptal edildi. Pofis'i kapatıp yeniden deneyebilirsin.")
+        fail("İşlem iptal edildi. Pofis’i kapatıp yeniden deneyebilirsin.")
     for pid in running_pids(app):
         # Revalidate ownership and the exact installation immediately before signalling.
         if pid in running_pids(app):
@@ -720,7 +720,7 @@ def ensure_sandbox(executable):
     target = Path("/etc/apparmor.d") / name
     if target.is_file() and target.read_text() == content:
         return
-    print("Ubuntu 24.04, Pofis sandbox'ı için uygulamaya özel AppArmor izni istiyor.")
+    print("Ubuntu 24.04, Pofis sandbox’ı için uygulamaya özel AppArmor izni istiyor.")
     print(f"Oluşturulacak sistem dosyası: {target}\nİzin yalnız şu dosyaya uygulanır: {executable}")
     if not confirm("Bu izni yönetici parolanla bir kez kurmak istiyor musun?"):
         fail("Sandbox izni kurulmadı. Kurulu uygulama aynı kaldı.")
@@ -895,13 +895,13 @@ def main(argv=None):
         installed = read_json(record) if record.exists() else None
         if app.exists():
             if not installed or installed.get("installRoot") != str(root) or installed.get("profile") != str(profile):
-                fail("Bu konumda kurulumun yönetmediği bir uygulama var; üzerine yazılmadı.")
+                fail("Bu konumda kurulumun yönetmediği bir uygulama bulunduğu için üzerine yazılmadı.")
             validate_manifest(installed)
             assert_bundle(app, installed["version"])
         elif installed:
             fail("Kurulum kaydı var ancak uygulama eksik. Kurulum dizinini kontrol et.")
         if shortcut.exists() and shortcut.read_text() != desktop_entry(app, profile):
-            fail("Uygulama menüsü dosyası başka içerik taşıyor; üzerine yazılmadı.")
+            fail("Uygulama menüsü dosyası başka içerik taşıdığı için üzerine yazılmadı.")
         if args.uninstall:
             if not installed:
                 fail("Kaldırılacak yönetilen Pofis kurulumu bulunamadı.")
@@ -936,7 +936,7 @@ def main(argv=None):
             url = package_url(args.manifest_url, manifest)
             if installed:
                 if version_parts(manifest["version"]) < version_parts(installed["version"]):
-                    fail("Sürüm düşürülmedi; mevcut kurulum korundu.")
+                    fail("Sürüm düşürülmedi. Mevcut kurulum korundu.")
                 if manifest["version"] == installed["version"]:
                     if manifest["sha256"] != installed["sha256"]:
                         fail("Aynı sürümün paket içeriği değişmiş. Yeni sürüm gerekli.")

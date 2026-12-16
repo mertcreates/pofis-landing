@@ -304,15 +304,16 @@ function Confirm-PofisClose([string]$Message, [switch]$ForceClose) {
     Write-Host '  h veya Enter = Güncellemeyi iptal et'
     Write-Host ''
     try { $answer = Read-Host 'Seçimin [e/H]' }
-    catch { throw "Pofis açık. Onay alınamadı. Pofis'i kapatıp komutu yeniden çalıştırabilirsin." }
+    catch { throw "Pofis açık. Onay alınamadı. Pofis’i kapatıp komutu yeniden çalıştırabilirsin." }
     return $answer -imatch '^(e|evet)$'
 }
 
 function Wait-PofisClosed {
     $deadline = [DateTime]::UtcNow.AddSeconds(10)
+    $pollMs = if ((Test-Path Variable:script:CloseWaitPollMs) -and $script:CloseWaitPollMs -gt 0) { [int]$script:CloseWaitPollMs } else { 200 }
     do {
         if (@(Get-InstalledProcess).Count -eq 0) { return $true }
-        Start-Sleep -Milliseconds 200
+        Start-Sleep -Milliseconds $pollMs
     } while ([DateTime]::UtcNow -lt $deadline)
     return $false
 }
@@ -335,7 +336,7 @@ function Close-PofisForUpdate {
     }
     if (Wait-PofisClosed) { return }
     if (-not (Confirm-PofisClose "Pofis henüz kapanmadı. Zorla kapatılsın mı?`nKaydedilmemiş değişiklikler kaybolabilir." -ForceClose)) {
-        throw "Güncelleme iptal edildi. Kurulu sürüm aynı kaldı. Pofis'i kapatıp yeniden deneyebilirsin."
+        throw "Güncelleme iptal edildi. Kurulu sürüm aynı kaldı. Pofis’i kapatıp yeniden deneyebilirsin."
     }
     # Enumerate again after consent and terminate individual processes, never all matching names.
     foreach ($process in @(Get-InstalledProcess)) {
