@@ -14,6 +14,7 @@ import { InstallCard } from "@/components/install-card";
 import { Footer } from "@/components/footer";
 import { LandingHeader } from "@/components/landing/landing-header";
 import { HeroCanvas } from "@/components/landing/hero-canvas";
+import { FinaleArt } from "@/components/landing/finale-art";
 import { DesktopTour } from "@/components/landing/desktop-tour";
 import { PlatformTags } from "@/components/landing/platform-tags";
 import { PofiWorldSection } from "@/components/landing/pofi-world-section";
@@ -101,25 +102,7 @@ export default async function LandingPage() {
         </section>
 
         <section id="kurulum" className="finale-section" aria-labelledby="finale-title">
-          <div className="finale-art-stage">
-            <img
-              className="finale-art finale-art-day"
-              src="/landing/finale-clouds.webp"
-              width={2400}
-              height={1029}
-              loading="lazy"
-              alt={landingContent.finale.alt}
-            />
-            <img
-              className="finale-art finale-art-night"
-              src="/landing/finale-clouds-night.webp"
-              width={2400}
-              height={1029}
-              loading="lazy"
-              alt=""
-              aria-hidden="true"
-            />
-          </div>
+          <FinaleArt />
           <div className="finale-card" data-reveal="fade">
             <h2 id="finale-title">{landingContent.finale.title}</h2>
             <p className="finale-lead">{landingContent.finale.lead}</p>
@@ -146,6 +129,7 @@ export default async function LandingPage() {
               width={260}
               height={260}
               loading="lazy"
+              decoding="async"
               alt={landingContent.faq.artAlt}
             />
           </div>

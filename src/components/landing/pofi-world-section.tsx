@@ -30,6 +30,7 @@ export function PofiWorldSection() {
   const moodTabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const themeBtnRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const [moodIdx, setMoodIdx] = useState(1); // Default to "Çalışırken"
+  const [loadedMoods, setLoadedMoods] = useState<ReadonlySet<number>>(() => new Set([1]));
   const [previewMode, setPreviewMode] = useState<"light" | "dark">("light");
   const [lightThemeId, setLightThemeId] = useState("admiral");
   const [darkThemeId, setDarkThemeId] = useState("admiral");
@@ -68,6 +69,20 @@ export function PofiWorldSection() {
       ? landingContent.pofiWorld.darkOnlyGroup
       : landingContent.pofiWorld.lightOnlyGroup;
 
+  function preloadMood(index: number) {
+    setLoadedMoods((prev) => {
+      if (prev.has(index)) return prev;
+      const next = new Set(prev);
+      next.add(index);
+      return next;
+    });
+  }
+
+  function selectMood(index: number) {
+    preloadMood(index);
+    setMoodIdx(index);
+  }
+
   function handleMoodKey(event: KeyboardEvent<HTMLButtonElement>, index: number) {
     let next = index;
     if (event.key === "ArrowRight") next = (index + 1) % MOODS.length;
@@ -76,7 +91,7 @@ export function PofiWorldSection() {
     else if (event.key === "End") next = MOODS.length - 1;
     else return;
     event.preventDefault();
-    setMoodIdx(next);
+    selectMood(next);
     moodTabRefs.current[next]?.focus();
   }
 
@@ -192,7 +207,9 @@ export function PofiWorldSection() {
                   aria-controls="mood-stage-panel"
                   tabIndex={selected ? 0 : -1}
                   className="pofi-mood-tab"
-                  onClick={() => setMoodIdx(idx)}
+                  onClick={() => selectMood(idx)}
+                  onMouseEnter={() => preloadMood(idx)}
+                  onFocus={() => preloadMood(idx)}
                   onKeyDown={(event) => handleMoodKey(event, idx)}
                 >
                   <StableLabel text={item.label} />
@@ -210,12 +227,15 @@ export function PofiWorldSection() {
             <div className="pofi-mood-art" data-mood={mood.id}>
               {MOODS.map((item, idx) => {
                 const active = idx === moodIdx;
+                if (!active && !loadedMoods.has(idx)) return null;
                 return (
                   <img
                     key={item.id}
                     src={item.image}
                     width={200}
                     height={200}
+                    loading="lazy"
+                    decoding="async"
                     alt={active ? `Pofi — ${item.label}` : ""}
                     data-active={active ? "true" : "false"}
                     aria-hidden={!active || undefined}
@@ -356,7 +376,7 @@ export function PofiWorldSection() {
                 </div>
               </div>
               <div className="pofi-room-card is-pofi">
-                <img src={mood.image} width={48} height={48} alt="" />
+                <img src={mood.image} width={48} height={48} loading="lazy" decoding="async" alt="" />
                 <span>“{landingContent.pofiWorld.roomPreviewNote}”</span>
               </div>
             </div>

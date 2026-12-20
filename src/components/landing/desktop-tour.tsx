@@ -148,7 +148,7 @@ function TourScreen({ chapterId, active }: { chapterId: TourChapterId; active: b
             ))}
           </div>
           <div className="tour-meal-note">
-            <img src="/pofi/pofi-meal.webp" width={44} height={44} alt="" />
+            <img src="/pofi/pofi-meal.webp" width={44} height={44} loading="lazy" decoding="async" alt="" />
             <p>“Kuru fasulyeyle pilavı ayrı satırlara yazmışlar ama kimseyi kandıramazlar.”</p>
           </div>
         </div>
@@ -384,13 +384,13 @@ export function DesktopTour() {
           data-landed={landed ? "true" : "false"}
           aria-hidden="true"
         >
-          <img src="/landing/pofi-peek.webp" width={220} height={147} alt="" />
+          <img src="/landing/pofi-peek.webp" width={220} height={147} loading="lazy" decoding="async" alt="" />
         </div>
 
         <div className="tour-desktop">
           <div className="tour-wallpaper" aria-hidden="true" />
           <div className="tour-menubar" aria-hidden="true">
-            <img src="/pofi-mark-256.webp" width={14} height={14} alt="" />
+            <img src="/pofi-mark-256.webp" width={14} height={14} loading="lazy" decoding="async" alt="" />
             <strong>Pofis</strong>
             <span className="tour-menubar-spacer" />
             <span className="tour-menubar-clock">17:00</span>
@@ -478,7 +478,7 @@ export function DesktopTour() {
 
           <div className="tour-dock" aria-hidden="true">
             <span className="tour-dock-app">
-              <img src="/pofi-mark-256.webp" width={24} height={24} alt="" />
+              <img src="/pofi-mark-256.webp" width={24} height={24} loading="lazy" decoding="async" alt="" />
               <i />
             </span>
           </div>

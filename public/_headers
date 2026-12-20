@@ -11,3 +11,21 @@
   Content-Type: text/plain; charset=utf-8
   Cache-Control: no-store
   X-Content-Type-Options: nosniff
+
+/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/landing/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+
+/pofi/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+
+/pofi-mark-256.webp
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+
+/pofi-full.webp
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+
+/pofi-tired.webp
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
