@@ -155,9 +155,9 @@ button {
   padding-inline: 4px;
   margin-inline: -4px;
   border-radius: var(--radius-control);
-  font-size: 23px;
-  font-weight: 760;
-  letter-spacing: -1.1px;
+  font-size: 22.5px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
   line-height: 1;
   color: var(--ink);
   text-decoration: none;

@@ -10,6 +10,7 @@ export function LandingHeader() {
   const headerRef = useRef<HTMLElement>(null);
   const menuBtnRef = useRef<HTMLButtonElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [activeHref, setActiveHref] = useState<string | null>(null);
 
   useEffect(() => {
     const header = headerRef.current;
@@ -28,6 +29,38 @@ export function LandingHeader() {
 
     observer.observe(endMarker);
     return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const sections: Array<{ href: string; el: HTMLElement }> = [];
+    for (const item of landingContent.nav) {
+      if (!item.href.startsWith("#")) continue;
+      const el = document.getElementById(item.href.slice(1));
+      if (el) sections.push({ href: item.href, el });
+    }
+    if (sections.length === 0) return;
+
+    const updateActive = () => {
+      const markerY = window.scrollY + Math.min(260, window.innerHeight * 0.34);
+      let current: string | null = null;
+      for (const { href, el } of sections) {
+        const top = el.offsetTop;
+        const bottom = top + el.offsetHeight;
+        if (markerY >= top && markerY < bottom) {
+          current = href;
+          break;
+        }
+      }
+      setActiveHref(current);
+    };
+
+    updateActive();
+    window.addEventListener("scroll", updateActive, { passive: true });
+    window.addEventListener("resize", updateActive, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", updateActive);
+      window.removeEventListener("resize", updateActive);
+    };
   }, []);
 
   useEffect(() => {
@@ -68,7 +101,7 @@ export function LandingHeader() {
       data-menu-open={menuOpen ? "true" : "false"}
     >
       <a className="wordmark" href="#top" aria-label={content.brand.name}>
-        <img src="/pofi-mark-256.webp" width={30} height={30} alt="" />
+        <img src="/pofi-mark-256.webp" width={28} height={28} alt="" />
         <span>
           {content.brand.wordmark}
           <span className="brand-dot">.</span>
@@ -76,11 +109,20 @@ export function LandingHeader() {
       </a>
 
       <nav className="landing-nav" aria-label="Sayfa içi gezinme">
-        {landingContent.nav.map((item) => (
-          <a key={item.href} href={item.href}>
-            {item.label}
-          </a>
-        ))}
+        {landingContent.nav.map((item) => {
+          const isActive = activeHref === item.href;
+          return (
+            <a
+              key={item.href}
+              href={item.href}
+              data-label={item.label}
+              data-active={isActive ? "true" : undefined}
+              aria-current={isActive ? "location" : undefined}
+            >
+              {item.label}
+            </a>
+          );
+        })}
       </nav>
 
       <div className="landing-header-actions">
@@ -119,11 +161,20 @@ export function LandingHeader() {
         aria-label="Mobil gezinme"
         hidden={!menuOpen}
       >
-        {landingContent.nav.map((item) => (
-          <a key={item.href} href={item.href} onClick={() => setMenuOpen(false)}>
-            {item.label}
-          </a>
-        ))}
+        {landingContent.nav.map((item) => {
+          const isActive = activeHref === item.href;
+          return (
+            <a
+              key={item.href}
+              href={item.href}
+              data-active={isActive ? "true" : undefined}
+              aria-current={isActive ? "location" : undefined}
+              onClick={() => setMenuOpen(false)}
+            >
+              {item.label}
+            </a>
+          );
+        })}
       </nav>
     </header>
   );

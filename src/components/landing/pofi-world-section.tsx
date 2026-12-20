@@ -207,13 +207,21 @@ export function PofiWorldSection() {
             aria-labelledby={`mood-tab-${mood.id}`}
             className="pofi-mood-stage"
           >
-            <div className="pofi-mood-art">
-              <img
-                src={mood.image}
-                width={200}
-                height={200}
-                alt={`Pofi — ${mood.label}`}
-              />
+            <div className="pofi-mood-art" data-mood={mood.id}>
+              {MOODS.map((item, idx) => {
+                const active = idx === moodIdx;
+                return (
+                  <img
+                    key={item.id}
+                    src={item.image}
+                    width={200}
+                    height={200}
+                    alt={active ? `Pofi — ${item.label}` : ""}
+                    data-active={active ? "true" : "false"}
+                    aria-hidden={!active || undefined}
+                  />
+                );
+              })}
             </div>
 
             <div className="pofi-mood-copy-stack">
@@ -348,7 +356,7 @@ export function PofiWorldSection() {
                 </div>
               </div>
               <div className="pofi-room-card is-pofi">
-                <img src="/pofi/states/idle.webp" width={48} height={48} alt="" />
+                <img src={mood.image} width={48} height={48} alt="" />
                 <span>“{landingContent.pofiWorld.roomPreviewNote}”</span>
               </div>
             </div>

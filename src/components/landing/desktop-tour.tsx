@@ -84,11 +84,11 @@ function TourScreen({ chapterId, active }: { chapterId: TourChapterId; active: b
 
   if (chapterId === "plan") {
     const days = [
-      { day: "Pzt", hours: "8 sa", done: true },
-      { day: "Sal", hours: "8 sa", done: true },
-      { day: "Çar", hours: "8 sa", done: true },
-      { day: "Per", hours: "8 sa", active: true },
-      { day: "Cum", hours: "8 sa", done: false },
+      { day: "Pzt", hours: "8,5 sa", done: true },
+      { day: "Sal", hours: "8,5 sa", done: true },
+      { day: "Çar", hours: "8,5 sa", done: true },
+      { day: "Per", hours: "8,5 sa", done: true },
+      { day: "Cum", hours: "6 sa", active: true },
     ];
     return (
       <div className="tour-scene" {...sceneProps}>
@@ -117,7 +117,7 @@ function TourScreen({ chapterId, active }: { chapterId: TourChapterId; active: b
             </div>
             <div className="tour-planner-calc">
               <span><strong>08:30</strong>’da girersem</span>
-              <span className="tour-accent-num">16:30’da çıkarım</span>
+              <span className="tour-accent-num">14:30’da çıkarım</span>
             </div>
           </div>
         </div>
@@ -148,7 +148,7 @@ function TourScreen({ chapterId, active }: { chapterId: TourChapterId; active: b
             ))}
           </div>
           <div className="tour-meal-note">
-            <img src="/pofi/pofi-meal.webp" width={36} height={36} alt="" />
+            <img src="/pofi/pofi-meal.webp" width={44} height={44} alt="" />
             <p>“Kuru fasulyeyle pilavı ayrı satırlara yazmışlar ama kimseyi kandıramazlar.”</p>
           </div>
         </div>
