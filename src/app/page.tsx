@@ -101,14 +101,25 @@ export default async function LandingPage() {
         </section>
 
         <section id="kurulum" className="finale-section" aria-labelledby="finale-title">
-          <img
-            className="finale-art"
-            src="/landing/finale-clouds.webp"
-            width={2400}
-            height={1029}
-            loading="lazy"
-            alt={landingContent.finale.alt}
-          />
+          <div className="finale-art-stage">
+            <img
+              className="finale-art finale-art-day"
+              src="/landing/finale-clouds.webp"
+              width={2400}
+              height={1029}
+              loading="lazy"
+              alt={landingContent.finale.alt}
+            />
+            <img
+              className="finale-art finale-art-night"
+              src="/landing/finale-clouds-night.webp"
+              width={2400}
+              height={1029}
+              loading="lazy"
+              alt=""
+              aria-hidden="true"
+            />
+          </div>
           <div className="finale-card" data-reveal="fade">
             <h2 id="finale-title">{landingContent.finale.title}</h2>
             <p className="finale-lead">{landingContent.finale.lead}</p>

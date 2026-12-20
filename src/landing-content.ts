@@ -603,7 +603,7 @@ export const landingContent = {
   finale: {
     title: "Pofis’i kur",
     lead: "Tek komutla kurulur ve bitince kendiliğinden açılır.",
-    alt: "Gün batımında Boğaz’a bakan ofis masasında yeşil yıldızlı Pofis ekranı açık dizüstünün yanında, içinde küçük bitki ve cep saati bulunan taşınma kutusunu açıp masaya yerleşen Pofi.",
+    alt: "Boğaz’a bakan ofis masasında yeşil yıldızlı Pofis ekranı açık dizüstünün yanında, içinde küçük bitki ve cep saati bulunan taşınma kutusunu açıp masaya yerleşen Pofi.",
     changelogLinkLabel: "Sürüm geçmişi",
   },
   faq: {
