@@ -65,7 +65,7 @@ export const landingContent = {
   menuOpenLabel: "Menüyü aç",
   menuCloseLabel: "Menüyü kapat",
   heroCanvas: {
-    alt: "Bulutların üzerindeki çiçekli terasta battaniyede oturan Pofi, sol arkadaki gökyüzü havuzunda kâğıt kayıkla süzülen minik Pofi ve sol öndeki bulutta çorba molası veren minik Pofi.",
+    alt: "Boğaz’a ve Kız Kulesi’ne bakan güneşli ofis masasında açık dizüstü, masa takvimi, ince belli çay ve ofis klasörlerinin yanında oturan Pofi; pencerenin dışında Boğaz’da süzülen vapur ve sabah gökyüzünde uçan martılar.",
     meetLabel: "Pofi’yle tanış",
     pauseLabel: "Hareketi duraklat",
     playLabel: "Hareketi oynat",
@@ -603,7 +603,7 @@ export const landingContent = {
   finale: {
     title: "Pofis’i kur",
     lead: "Tek komutla kurulur ve bitince kendiliğinden açılır.",
-    alt: "Bulutların üzerindeki çayırda elinde küçük parlayan yıldız tutan Pofi, yanında çalar saat ve çay fincanı.",
+    alt: "Gün batımında Boğaz’a bakan ofis masasında yeşil yıldızlı Pofis ekranı açık dizüstünün yanında, içinde küçük bitki ve cep saati bulunan taşınma kutusunu açıp masaya yerleşen Pofi.",
     changelogLinkLabel: "Sürüm geçmişi",
   },
   faq: {

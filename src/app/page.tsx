@@ -104,8 +104,8 @@ export default async function LandingPage() {
           <img
             className="finale-art"
             src="/landing/finale-clouds.webp"
-            width={1920}
-            height={840}
+            width={2400}
+            height={1029}
             loading="lazy"
             alt={landingContent.finale.alt}
           />

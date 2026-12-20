@@ -5,14 +5,23 @@ import { Pause, Play } from "lucide-react";
 import { landingContent } from "@/landing-content";
 
 const ART_SRC = "/landing/hero-world.webp";
+const ART_NIGHT_SRC = "/landing/hero-world-night.webp";
 const DEPTH_SRC = "/landing/hero-depth.webp";
 const BOAT_SRC = "/landing/hero-boat.webp";
+const GULL_SRC = "/landing/hero-gull.webp";
+const BLINK_PATCH_SRC = "/landing/hero-blink-patch.webp";
+const BLINK_PATCH_NIGHT_SRC = "/landing/hero-blink-patch-night.webp";
 
-const BOAT_ASPECT_H = 384 / 512;
-const BOAT_WATERLINE_Y = 0.8229;
+const ART_W = 2400;
+const ART_H = 1029;
+const ART_ASPECT = ART_W / ART_H;
+
+const BOAT_ASPECT_H = 320 / 640;
+const BOAT_WATERLINE_Y = 0.9019;
+const GULL_ASPECT_H = 256 / 512;
 
 const TAU = Math.PI * 2;
-const SPEED = 1.1;
+const SPEED = 1.0;
 
 const wave = (t: number, period: number, phase = 0) => Math.sin((t / period + phase) * TAU);
 const breathe = (t: number, period: number, phase = 0) => {
@@ -23,6 +32,18 @@ const pulse = (t: number, period: number, width: number, phase = 0) => {
   const u = (t + phase * period) % period;
   return u < width ? Math.sin((u / width) * Math.PI) ** 2 : 0;
 };
+const easeCubic = (v: number) => {
+  const x = Math.max(0, Math.min(1, v));
+  return x < 0.5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2;
+};
+// Natural 300ms blink envelope (100ms close, 45ms hold, 155ms open)
+const blinkEnvelope = (elapsed: number) => {
+  if (elapsed < 0 || elapsed >= 0.3) return 0;
+  if (elapsed < 0.1) return easeCubic(elapsed / 0.1);
+  if (elapsed < 0.145) return 1;
+  return 1 - easeCubic((elapsed - 0.145) / 0.155);
+};
+const randRange = (min: number, max: number) => min + Math.random() * (max - min);
 
 interface RigZone {
   zone: [number, number, number, number];
@@ -31,36 +52,38 @@ interface RigZone {
   swell?: (t: number) => number;
 }
 
-// Calibrated to 2000x1333 coordinates of the 3-Pofi Bulut Terası scene (strictly clear of faces/eyes/badges)
-const RIG_ZONES: RigZone[] = [
-  // Hero Pofi (right terrace): calm lower-body breathing below neck badge
-  { zone: [1445, 875, 115, 78], pivot: [1445, 930], swell: (t) => 0.009 * breathe(t, 5.2) },
-  // Hero Pofi forehead curl gentle bounce
-  { zone: [1452, 466, 48, 36], pivot: [1445, 498], turn: (t) => 2.1 * wave(t, 5.2, 0.15) },
-  // Hero Pofi ear tips occasional playful twitch
-  { zone: [1322, 486, 46, 46], pivot: [1352, 535], turn: (t) => 2.6 * pulse(t, 7.6, 0.55, 0.25) },
-  { zone: [1574, 490, 46, 46], pivot: [1542, 540], turn: (t) => -2.4 * pulse(t, 7.6, 0.55, 0.29) },
-  // Hero Pofi fluffy lavender tail lively wag
-  { zone: [1635, 845, 72, 86], pivot: [1585, 895], turn: (t) => 3.2 * wave(t, 4.4) + 3.6 * pulse(t, 8.8, 1.3, 0.45) },
-  // Potted plant leaves gentle breeze sway
-  { zone: [1758, 805, 72, 62], pivot: [1758, 862], turn: (t) => 2.2 * wave(t, 6.0, 0.3) },
-  // Terrace wildflowers gentle breeze ripple
-  { zone: [860, 960, 120, 85], pivot: [940, 1000], turn: (t) => 1.2 * wave(t, 5.6, 0.1) },
-  { zone: [1865, 960, 110, 85], pivot: [1800, 1000], turn: (t) => -1.2 * wave(t, 6.4, 0.5) },
-  // Soup Mini Pofi (cloud shelf): forehead curl bounce
-  { zone: [424, 750, 24, 20], pivot: [422, 768], turn: (t) => 2.2 * wave(t, 4.6, 0.35) },
-  // Soup Mini Pofi raised spoon & paw gentle happy bob
-  { zone: [492, 886, 22, 24], pivot: [472, 902], turn: (t) => 3.4 * wave(t, 2.4, 0.1) * (0.45 + 0.55 * pulse(t, 6.5, 3.6, 0.2)) },
-  // Soup Mini Pofi tucked left lavender tail wag
-  { zone: [324, 916, 24, 34], pivot: [342, 938], turn: (t) => 3.8 * wave(t, 3.6, 0.5) + 2.6 * pulse(t, 7.2, 1.4, 0.65) },
-];
+interface FerryTrip {
+  dir: 1 | -1;
+  x: number;
+  y: number;
+  width: number;
+  speed: number;
+  waitUntil: number;
+}
 
-// [x, y, radius, blinkPeriod, phaseOffset]
-const EYE_SPECS: [number, number, number, number, number][] = [
-  [1375, 624, 27, 6.2, 0.0],
-  [1512, 624, 27, 6.2, 0.0],
-  [407, 829, 13, 5.3, 0.42],
-  [478, 826, 13, 5.3, 0.42],
+interface GullFlight {
+  dir: 1 | -1;
+  x: number;
+  baseY: number;
+  slopeY: number;
+  width: number;
+  speed: number;
+  phase: number;
+  flapCycle: number;
+  waitUntil: number;
+}
+
+// Calibrated to 2400x1029 (21:9) coordinates — strictly Pofi organic motion (zero distortion on straight office lines)
+const RIG_ZONES: RigZone[] = [
+  // Hero Pofi calm lower-body breathing below badge
+  { zone: [1470, 730, 155, 72], pivot: [1470, 785], swell: (t) => 0.01 * breathe(t, 5.2) },
+  // Hero Pofi forehead curl gentle bounce
+  { zone: [1470, 265, 72, 65], pivot: [1465, 322], turn: (t) => 2.1 * wave(t, 5.4, 0.15) },
+  // Hero Pofi ear tips occasional playful twitch
+  { zone: [1325, 295, 65, 68], pivot: [1365, 360], turn: (t) => 2.4 * pulse(t, 8.2, 0.55, 0.25) },
+  { zone: [1610, 308, 65, 68], pivot: [1570, 370], turn: (t) => -2.2 * pulse(t, 8.2, 0.55, 0.29) },
+  // Hero Pofi fluffy lavender tail gentle wag
+  { zone: [1265, 680, 82, 102], pivot: [1335, 722], turn: (t) => 2.8 * wave(t, 4.8) + 3.2 * pulse(t, 9.2, 1.4, 0.45) },
 ];
 
 const VERTEX_SHADER = `
@@ -81,25 +104,39 @@ precision mediump float;
 
 varying vec2 v;
 uniform sampler2D art;
+uniform sampler2D artNight;
 uniform sampler2D depth;
 uniform sampler2D boat;
+uniform sampler2D gull;
+uniform sampler2D blinkPatch;
+uniform sampler2D blinkPatchNight;
 uniform vec4 zones[${RIG_ZONES.length}];
 uniform vec4 moves[${RIG_ZONES.length}];
-uniform vec4 eyes[${EYE_SPECS.length}];
 uniform vec4 boatPose;
+uniform vec4 gull1Pose;
+uniform vec4 gull2Pose;
 uniform vec2 cover;
 uniform vec2 focus;
 uniform vec2 look;
 uniform float scroll;
 uniform float time;
+uniform float blink;
 uniform float night;
 
 float hash(vec2 q) {
   return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453);
 }
 
+vec3 sampleScene(vec2 uv) {
+  vec3 dayCol = texture2D(art, uv).rgb;
+  if (night <= 0.002) return dayCol;
+  vec3 nightCol = texture2D(artNight, uv).rgb;
+  if (night >= 0.998) return nightCol;
+  return mix(dayCol, nightCol, night);
+}
+
 vec2 rig(vec2 uv) {
-  vec2 size = vec2(2000.0, 1333.0);
+  vec2 size = vec2(${ART_W.toFixed(1)}, ${ART_H.toFixed(1)});
   vec2 p = uv * size;
   vec2 to = p;
 
@@ -116,19 +153,49 @@ vec2 rig(vec2 uv) {
     }
   }
 
-  for (int i = 0; i < ${EYE_SPECS.length}; i++) {
-    vec2 q = to - eyes[i].xy;
-    float y = abs(q.y);
-    if (y < eyes[i].z) {
-      float openH = eyes[i].z * 0.23;
-      float from = y < eyes[i].w
-        ? y * openH / eyes[i].w
-        : openH + (y - eyes[i].w) * (eyes[i].z - openH) / (eyes[i].z - eyes[i].w);
-      to.y += sign(q.y) * (from - y) * (1.0 - smoothstep(0.45, 1.0, abs(q.x) / eyes[i].z));
-    }
+  return to / size;
+}
+
+// Smooth PofiIdle-style eyelid close against clean day/night matte-gouache fur patch + curved closed-eye arc
+vec3 applyEyeBlink(vec3 col, vec2 p, vec2 center, float b) {
+  vec2 rel = p - center;
+  float maskDist = length(rel / vec2(38.0, 46.0));
+  if (maskDist >= 1.0) return col;
+
+  float patchMask = 1.0 - smoothstep(0.76, 1.0, maskDist);
+  vec2 patchUv = clamp((p - vec2(1320.0, 375.0)) / vec2(285.0, 120.0), 0.002, 0.998);
+  vec3 furDay = texture2D(blinkPatch, patchUv).rgb;
+  vec3 furCol = night <= 0.002 ? furDay : mix(furDay, texture2D(blinkPatchNight, patchUv).rgb, night);
+  vec3 outCol = mix(col, furCol, patchMask);
+
+  float openness = max(0.025, 1.0 - b);
+  float fullyClosed = clamp((b - 0.86) / 0.14, 0.0, 1.0);
+
+  vec2 unsquashed = vec2(rel.x, rel.y / openness);
+  float lidDist = length(unsquashed / vec2(28.0, 34.0));
+  if (lidDist < 1.0 && fullyClosed < 0.999) {
+    float lidMask = (1.0 - smoothstep(0.90, 1.0, lidDist)) * (1.0 - fullyClosed);
+    vec2 eyeUv = clamp((center + unsquashed) / vec2(${ART_W.toFixed(1)}, ${ART_H.toFixed(1)}), 0.001, 0.999);
+    outCol = mix(outCol, sampleScene(eyeUv), lidMask);
   }
 
-  return to / size;
+  if (fullyClosed > 0.001) {
+    float halfW = 20.5;
+    float cx = clamp(rel.x, -halfW, halfW);
+    float nx = cx / halfW;
+    float cy = 4.0 - 8.8 * (1.0 - nx * nx);
+    float dist;
+    if (abs(rel.x) <= halfW) {
+      float slope = (17.6 * cx) / (halfW * halfW);
+      dist = abs(rel.y - cy) / sqrt(1.0 + slope * slope);
+    } else {
+      dist = length(rel - vec2(cx, cy));
+    }
+    float arcAlpha = (1.0 - smoothstep(2.3, 3.3, dist)) * fullyClosed;
+    outCol = mix(outCol, vec3(0.290, 0.212, 0.243), arcAlpha);
+  }
+
+  return outCol;
 }
 
 float steamWisp(vec2 p, vec2 origin, float height, float width, float t) {
@@ -141,109 +208,165 @@ float steamWisp(vec2 p, vec2 origin, float height, float width, float t) {
   return smoothstep(width + rise * (width * 0.75), 0.0, dist) * env;
 }
 
+// Signed pose.z sets horizontal flight direction (+ = right, - = left; 0 = resting off-screen)
+vec4 sampleGull(vec2 p, vec4 pose) {
+  float w = abs(pose.z);
+  if (w < 1.0) return vec4(0.0);
+  float dir = pose.z < 0.0 ? -1.0 : 1.0;
+  vec2 d = p - pose.xy;
+  float h = w * ${GULL_ASPECT_H.toFixed(4)};
+  float tilt = -pose.w * 0.35 * dir;
+  float ct = cos(tilt);
+  float st = sin(tilt);
+  vec2 rd = vec2(d.x * ct + d.y * st, -d.x * st + d.y * ct);
+  float u = (rd.x * dir) / w + 0.5;
+  if (u <= 0.005 || u >= 0.995) return vec4(0.0);
+  float span = abs(u - 0.5) * 2.0;
+  float wingBend = smoothstep(0.24, 0.96, span);
+  float flapOffset = pose.w * wingBend * wingBend;
+  float vCoord = (rd.y / h) + 0.48 + flapOffset;
+  if (vCoord <= 0.005 || vCoord >= 0.995) return vec4(0.0);
+  return texture2D(gull, vec2(u, vCoord));
+}
+
 void main() {
   vec2 uv = vec2(v.x, 1.0 - v.y);
-  uv = (uv - 0.5) / 1.035 + 0.5;
   uv = uv * cover + (1.0 - cover) * focus;
 
-  float d = texture2D(depth, uv).r;
-  float near = d - 0.35;
-  vec2 shift = look * near * 0.0085;
-  shift.y += scroll * near * 0.030;
-  shift.y += sin(time * 0.55) * smoothstep(0.35, 0.85, d) * 0.0022;
-  shift.x += sin(time * 0.19) * (1.0 - d) * 0.0040;
+  // Clean zero-warp cinemagraph coordinates (laser-straight office architecture; .g = pixel-exact occlusion mask)
+  vec2 worldUv = clamp(uv, 0.001, 0.999);
+  vec2 p = worldUv * vec2(${ART_W.toFixed(1)}, ${ART_H.toFixed(1)});
+  float worldDepth = texture2D(depth, worldUv).g;
 
-  vec2 worldUv = clamp(uv - shift, 0.001, 0.999);
+  // Bosphorus water zone (depth ~0.38, strictly behind window frame/desk/plant/laptop/Pofi)
+  float waterMask = smoothstep(0.29, 0.34, worldDepth) * (1.0 - smoothstep(0.43, 0.50, worldDepth));
+  waterMask *= smoothstep(366.0, 380.0, p.y) * (1.0 - smoothstep(568.0, 592.0, p.y));
+
+  float waveA = sin(p.y * 0.28 - time * 1.35 + sin(p.x * 0.015 + time * 0.32) * 1.9);
+  float waveB = sin(p.y * 0.15 + p.x * 0.010 - time * 0.78);
+
   vec2 sampleUv = clamp(rig(worldUv), 0.001, 0.999);
-  vec3 c = texture2D(art, sampleUv).rgb;
+  if (waterMask > 0.005) {
+    float rippleX = (waveA * 0.00048 + waveB * 0.00028) * waterMask;
+    float rippleY = (waveB * 0.00022) * waterMask;
+    sampleUv = clamp(sampleUv + vec2(rippleX, rippleY), 0.001, 0.999);
+  }
+  vec3 c = sampleScene(sampleUv);
 
-  // Parallax-locked world pixel coordinates (2000x1333)
-  vec2 p = worldUv * vec2(2000.0, 1333.0);
-  float worldDepth = texture2D(depth, worldUv).r;
-  float fgClear = 1.0 - smoothstep(0.66, 0.78, worldDepth);
-
-  // Mid-left sky-pool gentle shimmer & sailing Sailor Pofi boat
-  vec2 poolDelta = (p - vec2(495.0, 744.0)) / vec2(325.0, 56.0);
-  float poolMask = (1.0 - smoothstep(0.62, 1.0, length(poolDelta))) * (1.0 - smoothstep(0.62, 0.74, worldDepth));
-
-  if (poolMask > 0.002) {
-    float rippleWave = sin(p.y * 0.34 - time * 2.1 + sin(p.x * 0.035 + time * 0.65) * 2.2);
-    float waterShimmer = smoothstep(0.66, 1.0, rippleWave) * poolMask * 0.055;
-    c = mix(c, vec3(0.96, 0.99, 1.0), waterShimmer);
-
-    // Expanding concentric wake ripples beneath the hull
-    vec2 wakeD = (p - vec2(boatPose.x, boatPose.y + 2.0)) / vec2(boatPose.z * 0.58, boatPose.z * 0.13);
-    float wakeR = length(wakeD);
-    float w1 = fract(time * 0.32);
-    float w2 = fract(time * 0.32 + 0.5);
-    float ring1 = smoothstep(0.18, 0.0, abs(wakeR - (0.52 + w1 * 0.86))) * (1.0 - smoothstep(0.55, 1.0, w1));
-    float ring2 = smoothstep(0.18, 0.0, abs(wakeR - (0.52 + w2 * 0.86))) * (1.0 - smoothstep(0.55, 1.0, w2));
-    float wake = (ring1 + ring2) * step(0.42, wakeR) * poolMask;
-    c = mix(c, vec3(0.97, 0.99, 1.0), clamp(wake * 0.28, 0.0, 0.32));
+  // Natural PofiIdle-style eyelid blink (zero distortion when open, lamplit-matched at night)
+  if (blink > 0.001 && p.x > 1320.0 && p.x < 1605.0 && p.y > 375.0 && p.y < 495.0) {
+    c = applyEyeBlink(c, p, vec2(1390.5, 431.0), blink);
+    c = applyEyeBlink(c, p, vec2(1541.0, 439.0), blink);
   }
 
-  // Boat local coordinates pivoted around waterline center
-  vec2 bd = p - boatPose.xy;
-  float ct = cos(boatPose.w);
-  float st = sin(boatPose.w);
-  vec2 localBoat = vec2(bd.x * ct + bd.y * st, -bd.x * st + bd.y * ct);
-  float boatH = boatPose.z * ${BOAT_ASPECT_H.toFixed(4)};
+  // Gentle Bosphorus sunlit yakamoz (day) & golden sunset shimmer (night)
+  if (waterMask > 0.005) {
+    float glintWave = smoothstep(0.66, 1.0, waveA * 0.65 + waveB * 0.35);
+    float sunBand = 0.55 + 0.45 * (1.0 - smoothstep(220.0, 1280.0, p.x));
+    vec3 shimmerCol = mix(vec3(1.0, 0.985, 0.92), vec3(1.0, 0.78, 0.48), night);
+    c = mix(c, shimmerCol, glintWave * waterMask * sunBand * mix(0.11, 0.13, night));
 
-  // Soft waterline contact cushion
-  vec2 contactD = vec2(bd.x / (boatPose.z * 0.38), (bd.y - 2.0) / 5.0);
-  float contactMask = (1.0 - smoothstep(0.4, 1.0, length(contactD))) * poolMask;
-  c = mix(c, c * vec3(0.76, 0.84, 0.94), contactMask * 0.42);
+    vec2 wCell = floor(vec2(p.x * 0.075, p.y * 0.19));
+    float wSeed = hash(wCell);
+    float wSpark = step(0.935, wSeed) * (0.45 + 0.55 * sin(time * (1.8 + wSeed * 2.2) + wSeed * 37.0));
+    c = mix(c, shimmerCol, wSpark * waterMask * sunBand * mix(0.14, 0.16, night));
+  }
 
-  // Rippled mirror reflection below hull
-  float reflH = boatH * 0.54;
-  if (bd.y > -2.0 && bd.y < reflH && poolMask > 0.02) {
-    float dyNorm = clamp(bd.y / reflH, 0.0, 1.0);
-    float waveX = sin(bd.y * 0.42 - time * 3.0) * (0.012 + 0.026 * dyNorm);
-    vec2 reflUv = vec2(localBoat.x / boatPose.z + 0.5 + waveX, ${BOAT_WATERLINE_Y.toFixed(4)} - (bd.y / boatH) * 1.15);
-    if (reflUv.x > 0.004 && reflUv.x < 0.996 && reflUv.y > 0.004 && reflUv.y < 0.835) {
-      vec4 reflSample = texture2D(boat, reflUv);
-      float fade = (1.0 - smoothstep(0.0, 1.0, dyNorm)) * poolMask;
-      vec3 reflTint = mix(reflSample.rgb, vec3(0.50, 0.72, 0.90), 0.36);
-      c = mix(c, reflTint, reflSample.a * fade * 0.34 * fgClear);
+  // Calmly gliding Bosphorus seagulls — warmly twilight-tinted in dark mode
+  float gullClear = 1.0 - smoothstep(0.55, 0.63, worldDepth);
+  if (gullClear > 0.01 && p.y < 360.0) {
+    vec4 g2 = sampleGull(p, gull2Pose);
+    if (g2.a > 0.004) {
+      vec3 g2Day = mix(g2.rgb, vec3(0.84, 0.90, 0.98), 0.22);
+      vec3 g2Night = g2.rgb * vec3(0.62, 0.55, 0.76) + vec3(0.08, 0.05, 0.09);
+      c = mix(c, mix(g2Day, g2Night, night), g2.a * 0.88 * gullClear);
+    }
+    vec4 g1 = sampleGull(p, gull1Pose);
+    if (g1.a > 0.004) {
+      vec3 g1Day = mix(g1.rgb, vec3(0.90, 0.94, 0.99), 0.08);
+      vec3 g1Night = g1.rgb * vec3(0.72, 0.62, 0.80) + vec3(0.07, 0.04, 0.06);
+      c = mix(c, mix(g1Day, g1Night, night), g1.a * gullClear);
     }
   }
 
-  // Crisp sailing Sailor Pofi origami paper boat sprite
-  vec2 boatUv = vec2(localBoat.x / boatPose.z + 0.5, localBoat.y / boatH + ${BOAT_WATERLINE_Y.toFixed(4)});
-  if (boatUv.x > 0.002 && boatUv.x < 0.998 && boatUv.y > 0.002 && boatUv.y < 0.998) {
-    vec4 boatSample = texture2D(boat, boatUv);
-    c = mix(c, boatSample.rgb, boatSample.a * fgClear);
+  // Classic Bosphorus ferry gliding calmly across the wide panoramic strait (twilight-graded at night)
+  float ferryW = abs(boatPose.z);
+  if (ferryW > 1.0) {
+    float ferryDir = boatPose.z < 0.0 ? -1.0 : 1.0;
+    float ferryClear = 1.0 - smoothstep(0.45, 0.55, worldDepth);
+    vec2 bd = p - boatPose.xy;
+    float ct = cos(boatPose.w);
+    float st = sin(boatPose.w);
+    vec2 localBoat = vec2(bd.x * ct + bd.y * st, -bd.x * st + bd.y * ct);
+    float boatH = ferryW * ${BOAT_ASPECT_H.toFixed(4)};
+
+    if (waterMask > 0.005) {
+      float wakeX = (-bd.x * ferryDir - ferryW * 0.28) / (ferryW * 1.15);
+      if (wakeX > 0.0 && wakeX < 1.0) {
+        float spread = 3.5 + wakeX * 12.0;
+        float wakeY = abs(bd.y - 1.8 + sin(wakeX * 9.0 - time * 2.2) * 1.4) / spread;
+        float wakeRibbon = (1.0 - smoothstep(0.2, 1.0, wakeY)) * (1.0 - smoothstep(0.2, 1.0, wakeX)) * smoothstep(0.0, 0.12, wakeX);
+        vec3 wakeCol = mix(vec3(0.96, 0.985, 1.0), vec3(0.96, 0.78, 0.62), night);
+        c = mix(c, wakeCol, wakeRibbon * mix(0.34, 0.24, night) * waterMask * ferryClear);
+      }
+
+      vec2 contactD = vec2(bd.x / (ferryW * 0.45), (bd.y - 1.4) / 3.8);
+      float contactMask = (1.0 - smoothstep(0.35, 1.0, length(contactD))) * waterMask;
+      c = mix(c, c * vec3(0.72, 0.80, 0.88), contactMask * 0.42 * ferryClear);
+
+      float reflH = boatH * 0.42;
+      if (bd.y > -1.0 && bd.y < reflH) {
+        float dyNorm = clamp(bd.y / reflH, 0.0, 1.0);
+        float reflWave = sin(bd.y * 0.52 - time * 2.6) * (0.010 + 0.022 * dyNorm);
+        vec2 reflUv = vec2((localBoat.x * ferryDir) / ferryW + 0.5 + reflWave, ${BOAT_WATERLINE_Y.toFixed(4)} - (bd.y / boatH) * 1.05);
+        if (reflUv.x > 0.005 && reflUv.x < 0.995 && reflUv.y > 0.005 && reflUv.y < 0.90) {
+          vec4 reflSample = texture2D(boat, reflUv);
+          float fade = (1.0 - smoothstep(0.0, 1.0, dyNorm)) * waterMask;
+          vec3 reflWater = mix(vec3(0.40, 0.68, 0.84), vec3(0.26, 0.22, 0.44), night);
+          vec3 reflTint = mix(reflSample.rgb, reflWater, 0.44);
+          c = mix(c, reflTint, reflSample.a * fade * 0.30 * ferryClear);
+        }
+      }
+    }
+
+    vec2 boatUv = vec2((localBoat.x * ferryDir) / ferryW + 0.5, localBoat.y / boatH + ${BOAT_WATERLINE_Y.toFixed(4)});
+    if (boatUv.x > 0.004 && boatUv.x < 0.996 && boatUv.y > 0.004 && boatUv.y < 0.996 && ferryClear > 0.01) {
+      vec4 boatSample = texture2D(boat, boatUv);
+      vec3 ferryDay = mix(boatSample.rgb, vec3(0.95, 0.93, 0.88), 0.08);
+      vec3 ferryNight = boatSample.rgb * vec3(0.72, 0.64, 0.78) + vec3(0.11, 0.06, 0.04);
+      c = mix(c, mix(ferryDay, ferryNight, night), boatSample.a * ferryClear);
+    }
+
+    vec2 funnelPos = boatPose.xy + vec2(ferryW * 0.04 * ferryDir, -boatH * 0.68);
+    float ferrySmoke = steamWisp(p, funnelPos, 40.0, 6.0, time * 0.85) * 0.16 * ferryClear;
+    c = mix(c, mix(vec3(0.98, 0.97, 0.95), vec3(0.82, 0.72, 0.82), night), ferrySmoke);
   }
 
-  // Soft teacup & soup bowl rising steam wisps
-  float steam = steamWisp(p, vec2(1168.0, 842.0), 135.0, 13.0, time) * 0.25;
-  steam += steamWisp(p, vec2(1180.0, 838.0), 115.0, 11.0, time + 1.5) * 0.17;
-  steam += steamWisp(p, vec2(502.0, 932.0), 78.0, 8.5, time + 0.8) * 0.24;
-  steam += steamWisp(p, vec2(508.0, 928.0), 66.0, 7.5, time + 2.3) * 0.16;
-  c = mix(c, vec3(1.0, 0.99, 0.98), clamp(steam, 0.0, 0.34));
+  // Rising soft living steam wisps curling upward from the hot Turkish tea glass (1048, 620)
+  float steam = steamWisp(p, vec2(1045.0, 620.0), 124.0, 9.5, time * 0.92) * 0.34;
+  steam += steamWisp(p, vec2(1053.0, 616.0), 104.0, 8.0, time * 0.86 + 1.8) * 0.25;
+  steam += steamWisp(p, vec2(1049.0, 618.0), 86.0, 6.5, time * 1.05 + 3.4) * 0.18;
+  vec3 steamCol = mix(vec3(1.0, 0.99, 0.96), vec3(1.0, 0.90, 0.74), night);
+  c = mix(c, steamCol, clamp(steam, 0.0, mix(0.44, 0.32, night)));
 
-  // Cozy sky glints strictly in distant open sky
-  vec2 cell = floor(uv * vec2(44.0, 29.0));
-  float star = hash(cell);
-  vec2 inCell = fract(uv * vec2(44.0, 29.0)) - 0.5;
-  float glint = step(0.925, star) * smoothstep(0.14, 0.0, length(inCell))
-    * (0.45 + 0.55 * sin(time * (1.2 + star * 2.0) + star * 40.0));
-  float skyMask = 1.0 - smoothstep(0.14, 0.32, d);
-  c += vec3(1.0, 0.97, 0.90) * glint * skyMask * (0.35 + night * 0.48);
-
-  // Floating gentle sunlit motes across upper atmosphere
-  vec2 driftUv = uv + vec2(time * 0.006, -time * 0.004);
-  vec2 mCell = floor(driftUv * vec2(18.0, 12.0));
+  // Subtle sunlit morning motes (day) & warm lamplit dust motes (night)
+  vec2 driftUv = uv + vec2(time * 0.005, -time * 0.003);
+  vec2 mCell = floor(driftUv * vec2(24.0, 12.0));
   float mSeed = hash(mCell + 7.3);
-  vec2 mLocal = fract(driftUv * vec2(18.0, 12.0)) - 0.5;
-  float mote = step(0.89, mSeed) * smoothstep(0.14, 0.0, length(mLocal))
-    * (0.35 + 0.65 * sin(time * 1.4 + mSeed * 24.0));
-  c = mix(c, vec3(0.99, 0.97, 1.0), mote * (1.0 - smoothstep(0.25, 0.65, d)) * 0.15);
+  vec2 mLocal = fract(driftUv * vec2(24.0, 12.0)) - 0.5;
+  float mote = step(0.90, mSeed) * smoothstep(0.14, 0.0, length(mLocal))
+    * (0.35 + 0.65 * sin(time * 1.2 + mSeed * 24.0));
+  c = mix(c, mix(vec3(1.0, 0.97, 0.90), vec3(1.0, 0.86, 0.62), night), mote * 0.14);
 
-  // Unified moonlit twilight grade for dark theme
-  if (night > 0.01) {
-    vec3 twilight = c * vec3(0.70, 0.76, 0.92) + vec3(0.015, 0.025, 0.06) * (1.0 - d);
-    c = mix(c, twilight, night * 0.88);
+  // Delicate twinkling stars in the upper twilight sky when dark theme is active
+  if (night > 0.05) {
+    float openSky = 1.0 - smoothstep(0.14, 0.21, worldDepth);
+    vec2 cell = floor(uv * vec2(54.0, 24.0));
+    float star = hash(cell);
+    vec2 inCell = fract(uv * vec2(54.0, 24.0)) - 0.5;
+    float glint = step(0.94, star) * smoothstep(0.14, 0.0, length(inCell))
+      * (0.45 + 0.55 * sin(time * (1.2 + star * 2.0) + star * 40.0));
+    c += vec3(1.0, 0.94, 0.82) * glint * openSky * night * 0.45;
   }
 
   gl_FragColor = vec4(c, 1.0);
@@ -283,10 +406,6 @@ export function HeroCanvas() {
   const [paused, setPaused] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const pausedRef = useRef(false);
-
-  useEffect(() => {
-    pausedRef.current = paused;
-  }, [paused]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -337,19 +456,24 @@ export function HeroCanvas() {
       look: loc("look"),
       scroll: loc("scroll"),
       time: loc("time"),
+      blink: loc("blink"),
       moves: loc("moves"),
-      eyes: loc("eyes"),
       boatPose: loc("boatPose"),
+      gull1Pose: loc("gull1Pose"),
+      gull2Pose: loc("gull2Pose"),
       night: loc("night"),
     };
 
     gl.uniform1i(loc("art"), 0);
     gl.uniform1i(loc("depth"), 1);
     gl.uniform1i(loc("boat"), 2);
+    gl.uniform1i(loc("gull"), 3);
+    gl.uniform1i(loc("blinkPatch"), 4);
+    gl.uniform1i(loc("artNight"), 5);
+    gl.uniform1i(loc("blinkPatchNight"), 6);
     gl.uniform4fv(loc("zones"), RIG_ZONES.flatMap((z) => z.zone));
 
     const movesData = new Float32Array(RIG_ZONES.length * 4);
-    const eyesData = new Float32Array(EYE_SPECS.length * 4);
 
     let rafId = 0;
     let running = false;
@@ -359,9 +483,101 @@ export function HeroCanvas() {
     const textures: (WebGLTexture | null)[] = [];
     let startMs = performance.now();
     let pauseStartedMs = 0;
+    let prevT = 0;
     let nightVal = readIsDark() ? 1 : 0;
     let targetNight = nightVal;
     const lookState = { x: 0, y: 0, tx: 0, ty: 0 };
+
+    // Organic non-uniform blink schedule (3.2s–7.8s apart, with occasional natural double-blink)
+    const blinkState = {
+      nextAt: randRange(2.6, 5.0),
+      pendingDouble: false,
+    };
+    const sampleOrganicBlink = (t: number) => {
+      const elapsed = t - blinkState.nextAt;
+      if (elapsed < 0) return 0;
+      if (elapsed < 0.3) return blinkEnvelope(elapsed);
+      if (blinkState.pendingDouble) {
+        blinkState.pendingDouble = false;
+        blinkState.nextAt = t + randRange(3.4, 7.8);
+      } else if (Math.random() < 0.18) {
+        blinkState.pendingDouble = true;
+        blinkState.nextAt = t + randRange(0.18, 0.32);
+      } else {
+        blinkState.nextAt = t + randRange(3.2, 7.8);
+      }
+      return 0;
+    };
+
+    // Two-way Bosphorus ferry with natural off-screen pauses across the wide 21:9 strait
+    const ferry: FerryTrip = {
+      dir: 1,
+      x: 840,
+      y: 444,
+      width: 158,
+      speed: 22,
+      waitUntil: 0,
+    };
+
+    const advanceFerry = (t: number, dt: number, staticTime: boolean): [number, number, number, number] => {
+      if (staticTime) return [840, 444, 158, 0];
+      if (t < ferry.waitUntil) return [-999, 444, 0, 0];
+      ferry.x += ferry.dir * ferry.speed * dt;
+      const done = (ferry.dir === 1 && ferry.x > 1440) || (ferry.dir === -1 && ferry.x < -120);
+      if (done) {
+        ferry.waitUntil = t + randRange(6.5, 14.0);
+        ferry.dir = Math.random() < 0.55 ? (ferry.dir === 1 ? -1 : 1) : ferry.dir;
+        ferry.x = ferry.dir === 1 ? -110 : 1420;
+        ferry.y = randRange(430, 452);
+        ferry.width = 142 + ((ferry.y - 430) / 22) * 22;
+        ferry.speed = randRange(18, 25);
+        return [-999, ferry.y, 0, 0];
+      }
+      const bobY = ferry.y + Math.sin(t * 1.15) * 1.2;
+      const tilt = Math.sin(t * 0.95) * 0.014;
+      return [ferry.x, bobY, ferry.width * ferry.dir, tilt];
+    };
+
+    // Two organic soaring seagulls across the full 21:9 sky
+    const makeGull = (initialX: number, initialDir: 1 | -1, baseY: number, width: number, speed: number): GullFlight => ({
+      dir: initialDir,
+      x: initialX,
+      baseY,
+      slopeY: randRange(-0.022, 0.022),
+      width,
+      speed,
+      phase: Math.random() * 10,
+      flapCycle: randRange(7.5, 11.5),
+      waitUntil: 0,
+    });
+
+    const gulls: [GullFlight, GullFlight] = [
+      makeGull(820, 1, 175, 92, 42),
+      makeGull(1420, -1, 134, 62, 30),
+    ];
+
+    const advanceGull = (g: GullFlight, t: number, dt: number, staticTime: boolean): [number, number, number, number] => {
+      if (staticTime) return [g.x, g.baseY, g.width * g.dir, 0.015];
+      if (t < g.waitUntil) return [-999, g.baseY, 0, 0];
+      g.x += g.dir * g.speed * dt;
+      const done = (g.dir === 1 && g.x > 2520) || (g.dir === -1 && g.x < -120);
+      if (done) {
+        g.waitUntil = t + randRange(4.5, 12.5);
+        g.dir = Math.random() < 0.5 ? 1 : -1;
+        g.x = g.dir === 1 ? -110 : 2510;
+        g.baseY = randRange(118, 224);
+        g.slopeY = randRange(-0.024, 0.024);
+        g.width = randRange(58, 96);
+        g.speed = 26 + ((g.width - 58) / 38) * 18;
+        g.flapCycle = randRange(7.0, 11.5);
+        g.phase = Math.random() * 10;
+        return [-999, g.baseY, 0, 0];
+      }
+      const flapBurst = pulse(t + g.phase, g.flapCycle, 2.7, 0.2);
+      const flap = Math.sin(t * 3.1 + g.phase) * 0.088 * flapBurst + Math.sin(t * 0.75 + g.phase) * 0.014;
+      const thermalY = g.baseY + (g.x - 1200) * g.slopeY + Math.sin(t * 0.42 + g.phase) * 9 - flap * 22;
+      return [g.x, thermalY, g.width * g.dir, flap];
+    };
 
     const updateViewport = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -372,14 +588,14 @@ export function HeroCanvas() {
       canvas.height = Math.round(h * dpr);
       gl.viewport(0, 0, canvas.width, canvas.height);
 
-      const aspectRatio = w / h / 1.5;
+      const aspectRatio = w / h / ART_ASPECT;
       gl.uniform2f(uniforms.cover, aspectRatio > 1 ? 1 : aspectRatio, aspectRatio > 1 ? 1 / aspectRatio : 1);
 
-      const fallbackImg = canvas.previousElementSibling;
+      const fallbackImg = canvas.parentElement?.querySelector(".hero-canvas-art");
       const [fx, fy] = fallbackImg
         ? getComputedStyle(fallbackImg).objectPosition.split(" ").map((s) => parseFloat(s) / 100)
-        : [0.5, 0.6];
-      gl.uniform2f(uniforms.focus, Number.isFinite(fx) ? fx : 0.5, Number.isFinite(fy) ? fy : 0.6);
+        : [0.5, 0.42];
+      gl.uniform2f(uniforms.focus, Number.isFinite(fx) ? fx : 0.5, Number.isFinite(fy) ? fy : 0.42);
     };
 
     const drawFrame = (now: number, staticTime = false, snapNight = false) => {
@@ -396,10 +612,13 @@ export function HeroCanvas() {
       const rect = canvas.getBoundingClientRect();
       const scrollRatio = !staticTime && rect.height > 0 ? Math.max(0, -rect.top / rect.height) : 0;
       const t = staticTime ? 0 : ((now - startMs) / 1000) * SPEED;
+      const dt = staticTime ? 0 : Math.min(0.08, Math.max(0, t - prevT));
+      prevT = t;
 
       gl.uniform2f(uniforms.look, lookState.x, lookState.y);
       gl.uniform1f(uniforms.scroll, scrollRatio);
       gl.uniform1f(uniforms.time, t);
+      gl.uniform1f(uniforms.blink, staticTime ? 0 : sampleOrganicBlink(t));
       gl.uniform1f(uniforms.night, nightVal);
 
       RIG_ZONES.forEach((zone, idx) => {
@@ -410,26 +629,14 @@ export function HeroCanvas() {
         movesData[offset + 3] = staticTime ? 0 : (zone.swell?.(t) ?? 0);
       });
 
-      EYE_SPECS.forEach(([ex, ey, radius, period, phase], idx) => {
-        const offset = idx * 4;
-        const openH = radius * 0.23;
-        const blink = staticTime ? 0 : pulse(t, period, 0.24, phase);
-        eyesData[offset] = ex;
-        eyesData[offset + 1] = ey;
-        eyesData[offset + 2] = radius;
-        eyesData[offset + 3] = openH * (1 - 0.85 * blink);
-      });
+      const [bx, by, bw, bt] = advanceFerry(t, dt, staticTime);
+      const [g1x, g1y, g1w, g1f] = advanceGull(gulls[0], t, dt, staticTime);
+      const [g2x, g2y, g2w, g2f] = advanceGull(gulls[1], t, dt, staticTime);
 
-      // Sailor Pofi origami boat lazy breeze cruise across open sunlit center-right stretch of sky-pool
-      const boatDepthPhase = Math.sin(t * 0.44 + 0.4);
-      const boatX = 612 + Math.sin(t * 0.22) * 66 + Math.sin(t * 0.09) * 10;
-      const boatY = 744 + boatDepthPhase * 9 + Math.sin(t * 1.55) * 2.8;
-      const boatScale = 172 * (1 + 0.055 * boatDepthPhase);
-      const boatTilt = staticTime ? 0 : Math.sin(t * 1.25) * 0.048 + Math.cos(t * 0.22) * 0.03;
-
-      gl.uniform4f(uniforms.boatPose, boatX, boatY, boatScale, boatTilt);
+      gl.uniform4f(uniforms.boatPose, bx, by, bw, bt);
+      gl.uniform4f(uniforms.gull1Pose, g1x, g1y, g1w, g1f);
+      gl.uniform4f(uniforms.gull2Pose, g2x, g2y, g2w, g2f);
       gl.uniform4fv(uniforms.moves, movesData);
-      gl.uniform4fv(uniforms.eyes, eyesData);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     };
 
@@ -482,7 +689,6 @@ export function HeroCanvas() {
     darkMedia.addEventListener("change", onThemeChange);
 
     const onManualToggle = () => {
-      pausedRef.current = !pausedRef.current;
       syncRunning();
     };
     canvas.addEventListener("pofis:toggle-canvas", onManualToggle);
@@ -497,16 +703,29 @@ export function HeroCanvas() {
     };
     window.addEventListener("resize", onResize);
 
-    Promise.all([loadImage(ART_SRC), loadImage(DEPTH_SRC), loadImage(BOAT_SRC)])
-      .then(([artImg, depthImg, boatImg]) => {
+    Promise.all([
+      loadImage(ART_SRC),
+      loadImage(DEPTH_SRC),
+      loadImage(BOAT_SRC),
+      loadImage(GULL_SRC),
+      loadImage(BLINK_PATCH_SRC),
+      loadImage(ART_NIGHT_SRC),
+      loadImage(BLINK_PATCH_NIGHT_SRC),
+    ])
+      .then(([artImg, depthImg, boatImg, gullImg, blinkImg, artNightImg, blinkNightImg]) => {
         if (disposed) return;
         textures.push(
           createTexture(gl, 0, artImg, gl.RGB),
           createTexture(gl, 1, depthImg, gl.RGB),
           createTexture(gl, 2, boatImg, gl.RGBA),
+          createTexture(gl, 3, gullImg, gl.RGBA),
+          createTexture(gl, 4, blinkImg, gl.RGB),
+          createTexture(gl, 5, artNightImg, gl.RGB),
+          createTexture(gl, 6, blinkNightImg, gl.RGB),
         );
         updateViewport();
         startMs = performance.now();
+        prevT = 0;
         ready = true;
         canvas.dataset.on = "true";
         drawFrame(startMs, prefersReduced);
@@ -537,19 +756,29 @@ export function HeroCanvas() {
   }, []);
 
   function togglePlayback() {
-    setPaused((prev) => !prev);
+    const next = !pausedRef.current;
+    pausedRef.current = next;
+    setPaused(next);
     canvasRef.current?.dispatchEvent(new Event("pofis:toggle-canvas"));
   }
 
   return (
     <div className="hero-canvas">
       <img
-        className="hero-canvas-art"
+        className="hero-canvas-art hero-canvas-art--day"
         src={ART_SRC}
-        width={2000}
-        height={1333}
+        width={ART_W}
+        height={ART_H}
         alt={landingContent.heroCanvas.alt}
         fetchPriority="high"
+      />
+      <img
+        className="hero-canvas-art hero-canvas-art--night"
+        src={ART_NIGHT_SRC}
+        width={ART_W}
+        height={ART_H}
+        alt=""
+        aria-hidden="true"
       />
       <canvas ref={canvasRef} className="hero-canvas-motion" aria-hidden="true" />
       <span className="hero-canvas-end" data-canvas-end="true" aria-hidden="true" />
