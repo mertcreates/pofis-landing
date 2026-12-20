@@ -608,7 +608,7 @@ export const landingContent = {
   },
   faq: {
     title: "Merak edilenler",
-    artAlt: "Bulut minder üzerinde elinde açık defter ve lavanta kalemle oturan Pofi, yanında küçük saksı bitkisi.",
+    artAlt: "Dokuma lavanta minder üzerinde yuvarlak okuma gözlüğü, pastel ayraçlı rehber defteri ve lavanta kalemiyle oturan Pofi, yanında küçük toprak filiz saksısı.",
     items: [
       ...content.installHelp.items,
       {
