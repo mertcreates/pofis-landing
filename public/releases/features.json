@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "yearWrap": {
+    "enabled": false,
+    "minAppVersion": "1.6.0",
+    "openFrom": null
+  }
+}
