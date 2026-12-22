@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "platform": "win32",
   "arch": "x64",
-  "version": "1.6.0",
-  "size": 201418219,
-  "sha256": "c87b6d3e40a9909ce32b795b75183c2be36bd4af77497728b28000c89691ae3a",
-  "url": "https://github.com/mertcreates/pofis-landing/releases/download/v1.6.0/Pofis-1.6.0-win32-x64.zip"
+  "version": "1.6.1",
+  "size": 201417474,
+  "sha256": "233f170981d792c936f310639e0fb17cdb3eabb3009cc0c8bd11149c418345ce",
+  "url": "https://github.com/mertcreates/pofis-landing/releases/download/v1.6.1/Pofis-1.6.1-win32-x64.zip"
 }
