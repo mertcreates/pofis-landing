@@ -282,11 +282,99 @@ function Expand-VerifiedArchive([string]$Archive, [string]$Directory) {
     } finally { $zip.Dispose() }
 }
 
+function Initialize-PofisNative {
+    $hasProc = [bool]('Pofis.ProcessPath' -as [type])
+    $hasShortcut = [bool]('Pofis.ShortcutIdentity' -as [type])
+    if ($hasProc -and $hasShortcut) { return }
+    $usings = [Collections.Generic.List[string]]::new()
+    $usings.Add('using System;')
+    $usings.Add('using System.Runtime.InteropServices;')
+    if (-not $hasProc) { $usings.Add('using System.Text;') }
+    $classes = [Collections.Generic.List[string]]::new()
+    if (-not $hasProc) {
+        $classes.Add(@'
+    public static class ProcessPath {
+        [DllImport("kernel32.dll", SetLastError=true)]
+        static extern IntPtr OpenProcess(uint access, bool inherit, int pid);
+        [DllImport("kernel32.dll", CharSet=CharSet.Unicode, SetLastError=true)]
+        static extern bool QueryFullProcessImageNameW(IntPtr proc, int flags, StringBuilder buf, ref int size);
+        [DllImport("kernel32.dll")]
+        static extern bool CloseHandle(IntPtr handle);
+        public static string Get(int pid) {
+            IntPtr handle = OpenProcess(0x1000, false, pid);
+            if (handle == IntPtr.Zero) return null;
+            try {
+                int capacity = 512;
+                while (capacity <= 32768) {
+                    var buffer = new StringBuilder(capacity);
+                    int size = buffer.Capacity;
+                    if (QueryFullProcessImageNameW(handle, 0, buffer, ref size)) return buffer.ToString(0, size);
+                    if (Marshal.GetLastWin32Error() != 122) return null;
+                    capacity *= 2;
+                }
+                return null;
+            } finally { CloseHandle(handle); }
+        }
+    }
+'@)
+    }
+    if (-not $hasShortcut) {
+        $classes.Add(@'
+    public static class ShortcutIdentity {
+        [StructLayout(LayoutKind.Sequential)] struct PropertyKey { public Guid format; public uint id; }
+        [StructLayout(LayoutKind.Explicit, Size=24)] struct PropVariant {
+            [FieldOffset(0)] public ushort type;
+            [FieldOffset(8)] public IntPtr value;
+        }
+        [ComImport, Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        interface IPropertyStore {
+            [PreserveSig] int GetCount(out uint count);
+            [PreserveSig] int GetAt(uint index, out PropertyKey key);
+            [PreserveSig] int GetValue(ref PropertyKey key, out PropVariant value);
+            [PreserveSig] int SetValue(ref PropertyKey key, ref PropVariant value);
+            [PreserveSig] int Commit();
+        }
+        [DllImport("shell32.dll", CharSet=CharSet.Unicode, PreserveSig=true)]
+        static extern int SHGetPropertyStoreFromParsingName(string path, IntPtr context, uint flags, ref Guid iid, out IPropertyStore store);
+        public static void Set(string path) {
+            Guid iid = typeof(IPropertyStore).GUID;
+            IPropertyStore store;
+            Marshal.ThrowExceptionForHR(SHGetPropertyStoreFromParsingName(path, IntPtr.Zero, 2, ref iid, out store));
+            var key = new PropertyKey { format = new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3"), id = 5 };
+            var value = new PropVariant { type = 31, value = Marshal.StringToCoTaskMemUni("app.pofis.client") };
+            try {
+                Marshal.ThrowExceptionForHR(store.SetValue(ref key, ref value));
+                Marshal.ThrowExceptionForHR(store.Commit());
+            } finally {
+                Marshal.FreeCoTaskMem(value.value);
+                Marshal.ReleaseComObject(store);
+            }
+        }
+    }
+'@)
+    }
+    Add-Type -TypeDefinition (($usings -join "`n") + "`nnamespace Pofis {`n" + ($classes -join "`n") + "`n}")
+}
+
 function Get-InstalledProcess {
     $prefix = (Join-Path $InstallRoot 'versions').TrimEnd('\') + '\'
-    @(Get-Process -ErrorAction Stop | Where-Object {
-        try { $_.Path -and $_.Path.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase) } catch { $false }
-    })
+    $currentSession = [Diagnostics.Process]::GetCurrentProcess().SessionId
+    Initialize-PofisNative
+    $matches = [Collections.Generic.List[object]]::new()
+    foreach ($process in Get-Process -ErrorAction Stop) {
+        try {
+            if ($process -is [Diagnostics.Process]) {
+                if ($process.SessionId -ne $currentSession) { continue }
+                $path = [Pofis.ProcessPath]::Get($process.Id)
+            } else {
+                $path = $process.Path
+            }
+            if ($path -and $path.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase)) {
+                $matches.Add($process)
+            }
+        } catch {}
+    }
+    return @($matches)
 }
 
 function Confirm-PofisClose([string]$Message, [switch]$ForceClose) {
@@ -346,45 +434,7 @@ function Close-PofisForUpdate {
 }
 
 function Set-PofisShortcutIdentity([string]$Path) {
-    if (-not ('Pofis.ShortcutIdentity' -as [type])) {
-        Add-Type -TypeDefinition @'
-using System;
-using System.Runtime.InteropServices;
-namespace Pofis {
-    public static class ShortcutIdentity {
-        [StructLayout(LayoutKind.Sequential)] struct PropertyKey { public Guid format; public uint id; }
-        [StructLayout(LayoutKind.Explicit, Size=24)] struct PropVariant {
-            [FieldOffset(0)] public ushort type;
-            [FieldOffset(8)] public IntPtr value;
-        }
-        [ComImport, Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-        interface IPropertyStore {
-            [PreserveSig] int GetCount(out uint count);
-            [PreserveSig] int GetAt(uint index, out PropertyKey key);
-            [PreserveSig] int GetValue(ref PropertyKey key, out PropVariant value);
-            [PreserveSig] int SetValue(ref PropertyKey key, ref PropVariant value);
-            [PreserveSig] int Commit();
-        }
-        [DllImport("shell32.dll", CharSet=CharSet.Unicode, PreserveSig=true)]
-        static extern int SHGetPropertyStoreFromParsingName(string path, IntPtr context, uint flags, ref Guid iid, out IPropertyStore store);
-        public static void Set(string path) {
-            Guid iid = typeof(IPropertyStore).GUID;
-            IPropertyStore store;
-            Marshal.ThrowExceptionForHR(SHGetPropertyStoreFromParsingName(path, IntPtr.Zero, 2, ref iid, out store));
-            var key = new PropertyKey { format = new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3"), id = 5 };
-            var value = new PropVariant { type = 31, value = Marshal.StringToCoTaskMemUni("app.pofis.client") };
-            try {
-                Marshal.ThrowExceptionForHR(store.SetValue(ref key, ref value));
-                Marshal.ThrowExceptionForHR(store.Commit());
-            } finally {
-                Marshal.FreeCoTaskMem(value.value);
-                Marshal.ReleaseComObject(store);
-            }
-        }
-    }
-}
-'@
-    }
+    Initialize-PofisNative
     [Pofis.ShortcutIdentity]::Set($Path)
 }
 

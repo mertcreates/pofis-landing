@@ -1,8 +1,54 @@
 [
   {
+    "version": "1.6.0",
+    "publishedOn": "2026-12-21",
+    "summary": "Yeni Pofi çizimleri ve sadeleşen Mesaim kartı, temana uyan güncelleme ve sürüm geçmişi ekranı ile 340’tan fazla yemek fotoğrafı.",
+    "highlights": [
+      {
+        "title": "Yeni Pofi çizimleri",
+        "summary": "Pofi’nin tüm çizimleri ve uygulama simgesi yenilendi. Mesaim kartı sadeleşti."
+      },
+      {
+        "title": "Güncelleme ve sürüm geçmişi",
+        "summary": "Temana uyan güncelleme penceresi ve kategoriye göre süzülen sürüm geçmişi."
+      },
+      {
+        "title": "340’tan fazla yemek fotoğrafı",
+        "summary": "Menüye yeni yemek fotoğrafları eklendi. Etsiz ve yöresel yemekler doğru eşleşiyor."
+      }
+    ],
+    "features": [
+      "Yeni Pofi çizimleri ve kartı: Pofi’nin durum ve yemek çizimleri her gün değişen yeni görsellerle, uygulama simgesi de aynı çizgiyle yenilendi. Mesaim’deki Pofi kartı sadeleşti. Duruma göre Pofi’nin odasına, özel gün notuna veya giriş-çıkış kayıtlarına tek tıkla geçebilirsin.",
+      "Güncelleme ve sürüm geçmişi: Güncelleme penceresi ve bildirim şeridi artık seçtiğin temaya uyuyor. Sürüm geçmişinde kayıtları Tümü, Yenilikler, Düzeltmeler ve Bakım diye süzebilir, bekleyen güncellemeyi aynı ekrandan açabilirsin.",
+      "Genişleyen yemek menüsü: Yemek menüsüne 70’ten fazla yeni fotoğraf eklendi ve toplam sayı 340’ı geçti. Etsiz, vejetaryen ve yöresel yemekler artık daha doğru fotoğraflarla görünüyor.",
+      "macOS bildirim izni kontrolü: macOS’ta bildirim izni kapalıysa Pofis bunu önceden fark eder. Bildirim ayarlarından tek tıkla Sistem Ayarları’nı açabilirsin."
+    ],
+    "fixes": [
+      "Yemek menüsünde şehir değiştirirken veya menüyü yenilerken açık kalan yemek önizlemesi artık kapanıyor. Pencerelerdeki kaydırmanın arka sayfayı hareket ettirmesi düzeltildi.",
+      "Ana ekran, pencere ve ayar düğmelerinde fare üstü ve seçili durum görünümlerindeki çakışmalar giderildi."
+    ],
+    "maintenance": [
+      "Mesaim, yıllık izin ve bildirim ekranlarında kart hizaları, boşluklar ve dokunmatik kullanım iyileştirildi."
+    ]
+  },
+  {
     "version": "1.5.0",
     "publishedOn": "2026-12-16",
     "summary": "Yıllık izin takibi, izin planlayıcı, yenilenen çok şehirli yemek menüsü, 14 görünüm teması, Ofis Yılı Özeti ve canlı bildirim önizlemesi.",
+    "highlights": [
+      {
+        "title": "Yıllık izin",
+        "summary": "Kalan izin, diğer bakiyeler ve izin geçmişi tek ekranda."
+      },
+      {
+        "title": "İzin planlayıcı",
+        "summary": "Resmî tatillerle birleşen uzun tatil fırsatlarını dene."
+      },
+      {
+        "title": "Mesai planı eşitlemesi",
+        "summary": "Tam ve yarım gün izinleri tek tıkla plana ekle."
+      }
+    ],
     "features": [
       "Yıllık izin: ÖHT (KKYS) veya AA (Yeni Medya Portalı) hesabındaki kalan iznini, varsa sendikal veya diğer izin bakiyelerini ve izin geçmişini tek ekranda görebilir, geçmişi yıl ve aya göre süzebilirsin. Hesabına uygun kaynak ilk açılışta otomatik bağlanır.",
       "İzin planlayıcı: Seçtiğin tarih aralığında kaç gün izin harcayacağını, resmî tatillerle birleşen toplam tatil süresini ve sonrasında kalan iznini görebilirsin. Yaklaşan uzun tatil fırsatlarını da tek tıkla deneyebilirsin.",
